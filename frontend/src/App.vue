@@ -1,30 +1,91 @@
 <script setup>
-import HelloWorld from "./components/HelloWorld.vue";
+import { ref, watch } from "vue";
+import LoginPage from "./components/loginPage.vue";
+import RegisterPage from "./components/registerPage.vue";
+
+const showLogin = ref(true);
+const transitionName = ref("slide-left");
+
+watch(showLogin, (newVal, oldVal) => {
+  if (oldVal === true && newVal === false) {
+    transitionName.value = "slide-right";
+  } else if (oldVal === false && newVal === true) {
+    transitionName.value = "slide-left";
+  }
+});
+
+function togglePage() {
+  showLogin.value = !showLogin.value;
+}
 </script>
 
 <template>
-  <div class="container">
-    <a href="https://vite.dev" target="_blank">
-      <img src="/vite.svg" class="logo" alt="Vite logo" />
-    </a>
-    <a href="https://vuejs.org/" target="_blank">
-      <img src="./assets/vue.svg" class="logo vue img-fluid" alt="Vue logo" />
-    </a>
-  </div>
-  <HelloWorld msg="Vite + Vue" />
+  <transition :name="transitionName">
+    <LoginPage v-if="showLogin" :switchPage="togglePage" key="login" />
+    <RegisterPage v-else :switchPage="togglePage" key="register" />
+  </transition>
 </template>
 
-<style scoped>
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
+<style>
+body {
+  overflow: hidden;
 }
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
+
+.slide-left-enter-active,
+.slide-left-leave-active {
+  transition: transform 0.5s ease;
+  position: absolute;
+  width: 100%;
 }
-.logo.vue:hover {
-  filter: drop-shadow(0 0 2em #42b883aa);
+
+.slide-left-enter-from {
+  transform: translateX(100%);
+}
+.slide-left-enter-to {
+  transform: translateX(0%);
+}
+.slide-left-leave-from {
+  transform: translateX(0%);
+}
+.slide-left-leave-to {
+  transform: translateX(-100%);
+}
+
+.slide-right-enter-active,
+.slide-right-leave-active {
+  transition: transform 0.5s ease;
+  position: absolute;
+  width: 100%;
+}
+
+.slide-right-enter-from {
+  transform: translateX(-100%);
+}
+.slide-right-enter-to {
+  transform: translateX(0%);
+}
+.slide-right-leave-from {
+  transform: translateX(0%);
+}
+.slide-right-leave-to {
+  transform: translateX(100%);
+}
+
+.slide-left-enter-active,
+.slide-left-leave-active,
+.slide-right-enter-active,
+.slide-right-leave-active {
+  transition: transform 0.5s ease;
+  position: absolute;
+  width: 100%;
+  top: 0;
+  left: 0;
+  /* Ensure stacking order */
+  z-index: 1;
+}
+
+.slide-left-enter-to,
+.slide-right-enter-to {
+  z-index: 2;
 }
 </style>

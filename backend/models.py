@@ -20,9 +20,9 @@ class User(db.Model):
     scores = db.relationship('Scores', back_populates='user')
 
     def set_password(self, password):
-        self.password_hash = generate_password_hash(password)
+        self.password = generate_password_hash(password, method='pbkdf2:sha256')
     def check_password(self, password):
-        return check_password_hash(self.password_hash, password)
+        return check_password_hash(self.password, password)
 
 
 class Subject(db.Model):
@@ -92,6 +92,6 @@ with app.app_context():
     admin = Admin.query.first()
 
     if not admin:
-        admin = Admin(username = 'Admin1', password=generate_password_hash('123'))
+        admin = Admin(username = 'Admin1', password=generate_password_hash('123', method='pbkdf2:sha256'))
         db.session.add(admin)
         db.session.commit()

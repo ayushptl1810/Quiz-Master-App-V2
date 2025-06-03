@@ -1,18 +1,15 @@
 from app import app
-from flask import render_template, request, redirect, url_for, flash, session, jsonify
+from flask import request, redirect, url_for, flash, session, jsonify
 from models import db, User, Subject, Chapter, Quiz, Question, Scores, Admin
 from werkzeug.security import generate_password_hash, check_password_hash
 import jwt
 from functools import wraps
-
-@app.route('/')
-def index():
-    return render_template('index.html')
+from datetime import datetime
 
 @app.route('/login', methods=['POST'])
 def login():
-    data = request.json()
-    if not data:
+    data = request.get_json()
+    if not data or not all(key in data for key in ['email', 'password']):
         return jsonify({'error': 'Invalid request'}), 400
     
     user = User.query.filter_by(email=data['email']).first()
@@ -24,17 +21,25 @@ def login():
     
 @app.route('/register', methods=['POST'])
 def register():
-    data = request.json()
+    data = request.get_json()
     if not data or not all(key in data for key in ['email', 'username', 'password', 'confirm_password', 'full_name', 'qualification', 'date_of_birth']):
         return jsonify({'error': 'Invalid request'}), 400
     
-    if User.query.filter_by(email=data['email'] or data['username']).first():
+    if User.query.filter_by(email=data['email']).first():
+        return jsonify({'error': 'Email or username already exists'}), 400
+    
+    if User.query.filter_by(username=data['username']).first():
         return jsonify({'error': 'Email or username already exists'}), 400
     
     if data['password'] != data['confirm_password']:
         return jsonify({'error': 'Passwords do not match'}), 400
     
-    user = User(email=data['email'], username=data['username'], password=data['password'], full_name=data['full_name'], qualification=data['qualification'], date_of_birth=data['date_of_birth'])
+    try:
+        dob = datetime.strptime(data['date_of_birth'], '%Y-%m-%d').date()
+    except ValueError:
+        return jsonify({'error': 'Invalid date format. Use YYYY-MM-DD.'}), 400
+
+    user = User(email=data['email'], username=data['username'], full_name=data['full_name'], qualification=data['qualification'], date_of_birth=dob)
     user.set_password(data['password'])
     db.session.add(user)
     db.session.commit()
