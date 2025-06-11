@@ -1,5 +1,6 @@
 <script>
 import axios from "axios";
+import { useToast } from "vue-toastification";
 
 export default {
   data() {
@@ -11,6 +12,9 @@ export default {
       full_name: "",
       qualification: "",
       date_of_birth: "",
+      isLoading: false,
+      showPassword: false,
+      showConfirmPassword: false,
     };
   },
 
@@ -21,10 +25,67 @@ export default {
     },
   },
 
+  setup() {
+    const toast = useToast();
+    return { toast };
+  },
+
   methods: {
-    async register() {
+    validateForm() {
+      // Check if all fields are filled
+      if (
+        !this.email ||
+        !this.username ||
+        !this.password ||
+        !this.confirm_password ||
+        !this.full_name ||
+        !this.qualification ||
+        !this.date_of_birth
+      ) {
+        this.toast.error("Please fill in all fields");
+        return false;
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(this.email)) {
+        this.toast.error("Please enter a valid email address");
+        return false;
+      }
+
+      // Validate password length
+      if (this.password.length < 6) {
+        this.toast.error("Password must be at least 6 characters long");
+        return false;
+      }
+
+      // Check if passwords match
+      if (this.password !== this.confirm_password) {
+        this.toast.error("Passwords do not match");
+        return false;
+      }
+
+      // Validate date of birth (must be in the past)
+      const dob = new Date(this.date_of_birth);
+      const today = new Date();
+      if (dob >= today) {
+        this.toast.error("Date of birth must be in the past");
+        return false;
+      }
+
+      return true;
+    },
+
+    async register(e) {
+      // Prevent default form submission
+      e.preventDefault();
+
+      if (!this.validateForm()) {
+        return;
+      }
+      this.isLoading = true;
       try {
-        const response = await axios.post("http://localhost:5000/register", {
+        const response = await axios.post("http://127.0.0.1:5000/register", {
           email: this.email,
           username: this.username,
           password: this.password,
@@ -34,12 +95,38 @@ export default {
           date_of_birth: this.date_of_birth,
         });
         console.log("Registration successful:", response.data);
+        this.toast.success(
+          "Registration successful! Redirecting to dashboard..."
+        );
+
+        this.$router.push("/dashboard");
       } catch (error) {
         console.error(
           "Registration failed:",
           error.response?.data || error.message
         );
+
+        if (error.response) {
+          // Server responded with an error
+          if (error.response.status === 400) {
+            if (
+              error.response.data.error === "Email or username already exists"
+            ) {
+              this.toast.error("Email or username is already taken");
+            } else if (error.response.data.error === "Passwords do not match") {
+              this.toast.error("Passwords do not match");
+            }
+          }
+        }
+      } finally {
+        this.isLoading = false;
       }
+    },
+
+    handleSwitchPage(e) {
+      // Prevent form submission when clicking the switch button
+      e.preventDefault();
+      this.switchPage();
     },
   },
 
@@ -70,6 +157,7 @@ export default {
                     id="full_name"
                     placeholder="Enter your full name"
                     required
+                    :disabled="isLoading"
                   />
                   <span class="input-icon">
                     <svg
@@ -110,6 +198,7 @@ export default {
                     id="username"
                     placeholder="Choose a username"
                     required
+                    :disabled="isLoading"
                   />
                   <span class="input-icon">
                     <svg
@@ -150,6 +239,7 @@ export default {
                 id="email"
                 placeholder="Enter your email"
                 required
+                :disabled="isLoading"
               />
               <span class="input-icon">
                 <svg
@@ -178,10 +268,11 @@ export default {
                   <input
                     v-model="password"
                     class="form-control"
-                    type="password"
+                    :type="showPassword ? 'text' : 'password'"
                     id="password"
                     placeholder="Enter your password"
                     required
+                    :disabled="isLoading"
                   />
                   <span class="input-icon">
                     <svg
@@ -201,6 +292,69 @@ export default {
                       />
                     </svg>
                   </span>
+                  <span
+                    class="input-icon password-toggle"
+                    @click.stop="showPassword = !showPassword"
+                    style="z-index: 10"
+                  >
+                    <svg
+                      v-if="!showPassword"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      stroke="#888"
+                    >
+                      <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                      <g
+                        id="SVGRepo_tracerCarrier"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      ></g>
+                      <g id="SVGRepo_iconCarrier">
+                        <path
+                          d="M15.0007 12C15.0007 13.6569 13.6576 15 12.0007 15C10.3439 15 9.00073 13.6569 9.00073 12C9.00073 10.3431 10.3439 9 12.0007 9C13.6576 9 15.0007 10.3431 15.0007 12Z"
+                          stroke="#888"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                        <path
+                          d="M12.0012 5C7.52354 5 3.73326 7.94288 2.45898 12C3.73324 16.0571 7.52354 19 12.0012 19C16.4788 19 20.2691 16.0571 21.5434 12C20.2691 7.94291 16.4788 5 12.0012 5Z"
+                          stroke="#888"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                      </g>
+                    </svg>
+                    <svg
+                      v-else
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      stroke="#888"
+                    >
+                      <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                      <g
+                        id="SVGRepo_tracerCarrier"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      ></g>
+                      <g id="SVGRepo_iconCarrier">
+                        <path
+                          d="M2.99902 3L20.999 21M9.8433 9.91364C9.32066 10.4536 8.99902 11.1892 8.99902 12C8.99902 13.6569 10.3422 15 11.999 15C12.8215 15 13.5667 14.669 14.1086 14.133M6.49902 6.64715C4.59972 7.90034 3.15305 9.78394 2.45703 12C3.73128 16.0571 7.52159 19 11.9992 19C13.9881 19 15.8414 18.4194 17.3988 17.4184M10.999 5.04939C11.328 5.01673 11.6617 5 11.9992 5C16.4769 5 20.2672 7.94291 21.5414 12C21.2607 12.894 20.8577 13.7338 20.3522 14.5"
+                          stroke="#888"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                      </g>
+                    </svg>
+                  </span>
                 </div>
               </div>
 
@@ -212,10 +366,11 @@ export default {
                   <input
                     v-model="confirm_password"
                     class="form-control"
-                    type="password"
+                    :type="showConfirmPassword ? 'text' : 'password'"
                     id="confirm_password"
                     placeholder="Confirm your password"
                     required
+                    :disabled="isLoading"
                   />
                   <span class="input-icon">
                     <svg
@@ -233,6 +388,69 @@ export default {
                         stroke-linecap="round"
                         stroke-linejoin="round"
                       />
+                    </svg>
+                  </span>
+                  <span
+                    class="input-icon password-toggle"
+                    @click.stop="showConfirmPassword = !showConfirmPassword"
+                    style="z-index: 10"
+                  >
+                    <svg
+                      v-if="!showConfirmPassword"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      stroke="#888"
+                    >
+                      <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                      <g
+                        id="SVGRepo_tracerCarrier"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      ></g>
+                      <g id="SVGRepo_iconCarrier">
+                        <path
+                          d="M15.0007 12C15.0007 13.6569 13.6576 15 12.0007 15C10.3439 15 9.00073 13.6569 9.00073 12C9.00073 10.3431 10.3439 9 12.0007 9C13.6576 9 15.0007 10.3431 15.0007 12Z"
+                          stroke="#888"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                        <path
+                          d="M12.0012 5C7.52354 5 3.73326 7.94288 2.45898 12C3.73324 16.0571 7.52354 19 12.0012 19C16.4788 19 20.2691 16.0571 21.5434 12C20.2691 7.94291 16.4788 5 12.0012 5Z"
+                          stroke="#888"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                      </g>
+                    </svg>
+                    <svg
+                      v-else
+                      viewBox="0 0 24 24"
+                      width="24"
+                      height="24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      stroke="#888"
+                    >
+                      <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                      <g
+                        id="SVGRepo_tracerCarrier"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      ></g>
+                      <g id="SVGRepo_iconCarrier">
+                        <path
+                          d="M2.99902 3L20.999 21M9.8433 9.91364C9.32066 10.4536 8.99902 11.1892 8.99902 12C8.99902 13.6569 10.3422 15 11.999 15C12.8215 15 13.5667 14.669 14.1086 14.133M6.49902 6.64715C4.59972 7.90034 3.15305 9.78394 2.45703 12C3.73128 16.0571 7.52159 19 11.9992 19C13.9881 19 15.8414 18.4194 17.3988 17.4184M10.999 5.04939C11.328 5.01673 11.6617 5 11.9992 5C16.4769 5 20.2672 7.94291 21.5414 12C21.2607 12.894 20.8577 13.7338 20.3522 14.5"
+                          stroke="#888"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                      </g>
                     </svg>
                   </span>
                 </div>
@@ -252,6 +470,7 @@ export default {
                     id="qualification"
                     placeholder="Enter your qualification"
                     required
+                    :disabled="isLoading"
                   />
                   <span class="input-icon">
                     <svg
@@ -260,15 +479,13 @@ export default {
                       viewBox="0 0 50 50"
                       fill="none"
                       xmlns="http://www.w3.org/2000/svg"
-                      stroke="#ffffff"
+                      stroke="#888"
                     >
                       <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
                       <g
                         id="SVGRepo_tracerCarrier"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        stroke="#CCCCCC"
-                        stroke-width="1.9200000000000004"
                       ></g>
                       <g id="SVGRepo_iconCarrier">
                         <path
@@ -330,6 +547,7 @@ export default {
                     type="date"
                     id="date_of_birth"
                     required
+                    :disabled="isLoading"
                   />
                   <span class="input-icon">
                     <svg
@@ -338,7 +556,7 @@ export default {
                       viewBox="0 0 24 24"
                       fill="none"
                       xmlns="http://www.w3.org/2000/svg"
-                      stroke="#ffffff"
+                      stroke="#888"
                     >
                       <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
                       <g
@@ -349,7 +567,7 @@ export default {
                       <g id="SVGRepo_iconCarrier">
                         <path
                           d="M20 10V7C20 5.89543 19.1046 5 18 5H6C4.89543 5 4 5.89543 4 7V10M20 10V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V10M20 10H4M8 3V7M16 3V7"
-                          stroke="#ffffff"
+                          stroke="#888"
                           stroke-width="2"
                           stroke-linecap="round"
                         ></path>
@@ -359,7 +577,7 @@ export default {
                           width="3"
                           height="3"
                           rx="0.5"
-                          fill="#ffffff"
+                          fill="#888"
                         ></rect>
                         <rect
                           x="10.5"
@@ -367,7 +585,7 @@ export default {
                           width="3"
                           height="3"
                           rx="0.5"
-                          fill="#ffffff"
+                          fill="#888"
                         ></rect>
                         <rect
                           x="15"
@@ -375,7 +593,7 @@ export default {
                           width="3"
                           height="3"
                           rx="0.5"
-                          fill="#ffffff"
+                          fill="#888"
                         ></rect>
                       </g>
                     </svg>
@@ -385,10 +603,24 @@ export default {
             </div>
 
             <div class="button-group d-flex justify-content-between">
-              <button class="btn btn-primary mt-3" @click="register">
-                Create Account
+              <button
+                class="btn btn-primary mt-3"
+                @click="register"
+                :disabled="isLoading"
+              >
+                <span
+                  v-if="isLoading"
+                  class="spinner-border spinner-border-sm me-2"
+                  role="status"
+                  aria-hidden="true"
+                ></span>
+                {{ isLoading ? "Creating Account..." : "Create Account" }}
               </button>
-              <button class="btn btn-primary mt-3" @click="switchPage">
+              <button
+                class="btn btn-primary mt-3"
+                @click="handleSwitchPage"
+                :disabled="isLoading"
+              >
                 Go to Login
               </button>
             </div>
@@ -458,6 +690,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   input {
     width: 100%;
     padding-left: 2.5rem;
+    padding-right: 2.5rem;
   }
 }
 
@@ -494,5 +727,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   to {
     box-shadow: 0 0 5px 2px #a3c9f1, 0 0 10px 4px #6b9de8;
   }
+}
+
+.input-icon.password-toggle {
+  left: auto;
+  right: 0.75rem;
+  cursor: pointer;
+  z-index: 10;
+  pointer-events: auto;
 }
 </style>

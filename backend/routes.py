@@ -6,11 +6,12 @@ import jwt
 from functools import wraps
 from datetime import datetime
 
+
 @app.route('/login', methods=['POST'])
 def login():
+   
+    print("Login route hit")
     data = request.get_json()
-    if not data or not all(key in data for key in ['email', 'password']):
-        return jsonify({'error': 'Invalid request'}), 400
     
     user = User.query.filter_by(email=data['email']).first()
     if user and user.check_password(data['password']):
