@@ -99,7 +99,7 @@ export default {
           "Registration successful! Redirecting to dashboard..."
         );
 
-        this.$router.push("/dashboard");
+        this.switchPage();
       } catch (error) {
         console.error(
           "Registration failed:",
@@ -629,7 +629,7 @@ export default {
       </div>
 
       <div class="col-6 d-flex justify-content-end">
-        <img src="../assets/Login.png" alt="register" class="img-fluid" />
+        <img src="../assets/left.png" alt="register" class="img-fluid" />
       </div>
     </div>
   </div>

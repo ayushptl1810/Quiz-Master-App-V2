@@ -50,6 +50,8 @@ export default {
           }
         );
         console.log("Login successful:", response.data);
+        localStorage.setItem("token", response.data.token);
+
         this.toast.success("Login successful! Redirecting...");
 
         this.$router.push("/dashboard");
@@ -84,7 +86,7 @@ export default {
   <div class="container-fluid bg-color">
     <div class="row">
       <div class="col-6">
-        <img src="../assets/Login.png" alt="login" class="img-fluid" />
+        <img src="../assets/right.png" alt="login" class="img-fluid" />
       </div>
       <div
         class="col-6 d-flex justify-content-center align-items-center vh-100"

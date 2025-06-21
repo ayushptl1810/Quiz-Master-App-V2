@@ -1,6 +1,6 @@
 from app import app
 from flask import request, redirect, url_for, flash, session, jsonify
-from models import db, User, Subject, Chapter, Quiz, Question, Scores, Admin
+from models import db, User, Subject, Chapter, Quiz, Question, Scores, Admin, UserAnswer
 from werkzeug.security import generate_password_hash, check_password_hash
 import jwt
 from functools import wraps
@@ -49,11 +49,19 @@ def register():
 def auth_required(func):
     @wraps(func)
     def inner(*args, **kwargs):
-        if 'user_id' in session:
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        try:
+            payload = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
+            request.user_id = payload['user_id']
             return func(*args, **kwargs)
-        else:
-            flash('Please login to continue')
-            return redirect(url_for('login'))
+        except jwt.ExpiredSignatureError:
+            return jsonify({'error': 'Token expired'}), 401
+        except jwt.InvalidTokenError:
+            return jsonify({'error': 'Invalid token'}), 401
     return inner
 
 def admin_required(func):
@@ -62,6 +70,67 @@ def admin_required(func):
         if 'admin_id' in session:
             return func(*args, **kwargs)
         else:
-            flash('Admin access required')
-            return redirect(url_for('login'))
+            return jsonify({'error': 'Admin access required'}), 403
     return inner
+
+
+@app.route('/quiz-data', methods=['GET'])
+@auth_required
+def get_quiz_data():
+    quizzes = Quiz.query.all()
+
+    quiz_list = []
+    for quiz in quizzes:
+        quiz_data = {
+            'id': quiz.id,
+            'date_of_quiz': quiz.date_of_quiz.strftime('%Y-%m-%d') if quiz.date_of_quiz else None,
+            'time_duration': quiz.time_duration,
+            'chapter_name': quiz.chapter.name if quiz.chapter else None,
+            'chapter_description': quiz.chapter.description if quiz.chapter else None,
+            'subject_name': quiz.chapter.subject.name if quiz.chapter and quiz.chapter.subject else None,
+            'question_count': len(quiz.questions) if quiz.questions else 0
+        }
+        quiz_list.append(quiz_data)
+    
+    return jsonify({'quizzes': quiz_list})
+
+@app.route('/completed-quizzes', methods=['GET'])
+@auth_required
+def completed_quizzes():
+    user_id = request.user_id
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+    
+    user_scores = Scores.query.filter_by(user_id=user_id).all()
+    
+    completed_quizzes = []
+    
+    for score in user_scores:
+        quiz = score.quiz
+        chapter = quiz.chapter
+        subject = chapter.subject
+        question_count = len(quiz.questions)
+        
+        total_questions = len(quiz.questions)
+        percentage_score = (score.total_score / total_questions * 100) if total_questions > 0 else 0
+        
+        quiz_data = {
+            'id': quiz.id,
+            'chapter': chapter.name,
+            'subject': subject.name,
+            'duration': quiz.time_duration,
+            'question_count': question_count,
+            'attempt_date': score.time_stamp_of_attempt.strftime('%Y-%m-%d'),
+            'total_score_percentage': round(percentage_score, 2),
+            'remarks': quiz.remarks
+        }
+        
+        completed_quizzes.append(quiz_data)
+    
+    # Sort by attempt date (most recent first)
+    completed_quizzes.sort(key=lambda x: x['attempt_date'], reverse=True)
+    
+    return jsonify({
+        'completed_quizzes': completed_quizzes
+    }), 200

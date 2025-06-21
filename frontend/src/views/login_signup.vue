@@ -31,13 +31,6 @@ body {
   overflow: hidden;
 }
 
-.slide-left-enter-active,
-.slide-left-leave-active {
-  transition: transform 0.5s ease;
-  position: absolute;
-  width: 100%;
-}
-
 .slide-left-enter-from {
   transform: translateX(100%);
 }
@@ -53,7 +46,7 @@ body {
 
 .slide-right-enter-active,
 .slide-right-leave-active {
-  transition: transform 0.5s ease;
+  transition: transform 1.5s ease;
   position: absolute;
   width: 100%;
 }
