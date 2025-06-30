@@ -78,7 +78,7 @@ class UserAnswer(db.Model):
     question_id = db.Column(db.Integer, db.ForeignKey('question.id'), nullable=False)
     quiz_id = db.Column(db.Integer, db.ForeignKey('quiz.id'), nullable=False)
     
-    selected_answer = db.Column(db.String(1), nullable=False)
+    selected_answer = db.Column(db.String(1), default='0')
     is_correct = db.Column(db.Boolean, nullable=False)
     time_taken = db.Column(db.Integer, nullable=False)  # Time in seconds
     answered_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

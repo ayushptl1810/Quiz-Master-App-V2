@@ -113,7 +113,8 @@ def completed_quizzes():
         question_count = len(quiz.questions)
         
         total_questions = len(quiz.questions)
-        percentage_score = (score.total_score / total_questions * 100) if total_questions > 0 else 0
+        # percentage_score = (score.total_score / total_questions * 100) if total_questions > 0 else 0
+        percentage_score = score.total_score
         
         quiz_data = {
             'id': quiz.id,
@@ -134,3 +135,53 @@ def completed_quizzes():
     return jsonify({
         'completed_quizzes': completed_quizzes
     }), 200
+
+@app.route('/subject-summary', methods=['GET'])
+@auth_required
+def subject_summary():
+    user_id = request.user_id
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+    
+    scores = Scores.query.filter_by(user_id=user_id).all()
+    if not scores:
+        return jsonify({'error': 'No scores found for this user'}), 404
+    
+    subject_avg_scores = {}
+    for score in scores:
+        subject_name = score.quiz.chapter.subject.name
+        if subject_name not in subject_avg_scores:
+            subject_avg_scores[subject_name] = {
+                'scores': [],
+                'skipped_questions': 0,
+                'correct_questions': 0,
+                'incorrect_questions': 0
+            }
+        
+        subject_avg_scores[subject_name]['scores'].append(score.total_score)
+
+        skipped_questions = UserAnswer.query.filter_by(user_id=user_id, quiz_id=score.quiz.id, selected_answer='0').count()
+        correct_questions = UserAnswer.query.filter_by(user_id=user_id, quiz_id=score.quiz.id, is_correct=True).count()
+        incorrect_questions = UserAnswer.query.filter_by(user_id=user_id, quiz_id=score.quiz.id, is_correct=False).count()
+
+        subject_avg_scores[subject_name]['skipped_questions'] += skipped_questions
+        subject_avg_scores[subject_name]['correct_questions'] += correct_questions
+        subject_avg_scores[subject_name]['incorrect_questions'] += incorrect_questions
+    
+    quiz_list = []
+    for subject_name, data in subject_avg_scores.items():
+        avg_score = sum(data['scores']) / len(data['scores']) if data['scores'] else 0
+        quiz_data = {
+            'subject_name': subject_name,
+            'average_score': round(avg_score, 2),
+            'skipped_questions': data['skipped_questions'],
+            'correct_questions': data['correct_questions'],
+            'incorrect_questions': data['incorrect_questions']
+        }
+        quiz_list.append(quiz_data)
+
+    return jsonify({
+        'quiz_list': quiz_list
+    }), 200
+
