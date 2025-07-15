@@ -79,7 +79,7 @@ class UserAnswer(db.Model):
     quiz_id = db.Column(db.Integer, db.ForeignKey('quiz.id'), nullable=False)
     
     selected_answer = db.Column(db.String(1), default='0')
-    is_correct = db.Column(db.Boolean, nullable=False)
+    is_correct = db.Column(db.Boolean)
     time_taken = db.Column(db.Integer, nullable=False)  # Time in seconds
     answered_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     
@@ -374,7 +374,7 @@ with app.app_context():
                 import random
                 
                 # Random answer selection (A, B, C, D)
-                selected_answer = random.choice(['A', 'B', 'C', 'D'])
+                selected_answer = random.choice(['1', '2', '3', '4'])
                 
                 # Check if answer is correct
                 is_correct = selected_answer == question.correct_answer

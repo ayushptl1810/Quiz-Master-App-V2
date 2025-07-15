@@ -1,11 +1,11 @@
 <script>
 import { ref } from "vue";
-import QuizComponent from "./quiz_component.vue";
+import quizList from "./quizList.vue";
 
 export default {
   name: "StudentDashboard",
   components: {
-    QuizComponent,
+    quizList,
   },
 
   setup() {
@@ -350,19 +350,19 @@ export default {
         class="clear-search-btn"
         title="Clear search"
       >
-        ×
+        x
       </button>
     </div>
   </div>
 
   <h1 class="h2 mt-3 mb-4 pb-2">Assigned Quizzes</h1>
   <div class="quiz-list">
-    <QuizComponent :isCompleted="false" ref="assignedQuizRef" />
+    <quizList :isCompleted="false" ref="assignedQuizRef" />
   </div>
 
   <h1 class="h2 mt-3 mb-4 pb-2">Completed Quizzes</h1>
   <div class="quiz-list">
-    <QuizComponent :isCompleted="true" ref="completedQuizRef" />
+    <quizList :isCompleted="true" ref="completedQuizRef" />
   </div>
 </template>
 

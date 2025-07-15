@@ -2,7 +2,7 @@
 import axios from "axios";
 
 export default {
-  name: "QuizComponent",
+  name: "quizList",
   props: {
     isCompleted: {
       type: Boolean,
@@ -232,7 +232,7 @@ export default {
       this.$router.push(`/quiz/${quizId}`);
     },
     reviewQuiz(quizId) {
-      this.$router.push(`/review/${quizId}`);
+      this.$router.push(`/quiz-summary/${quizId}`);
     },
   },
   mounted() {
@@ -276,6 +276,7 @@ export default {
                   :aria-valuenow="quiz.score"
                   aria-valuemin="0"
                   aria-valuemax="100"
+                  :style="{ width: quiz.score + '%' }"
                 >
                   {{ quiz.score }}%
                 </div>

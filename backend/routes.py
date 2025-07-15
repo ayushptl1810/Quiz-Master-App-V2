@@ -4,7 +4,7 @@ from models import db, User, Subject, Chapter, Quiz, Question, Scores, Admin, Us
 from werkzeug.security import generate_password_hash, check_password_hash
 import jwt
 from functools import wraps
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 @app.route('/login', methods=['POST'])
@@ -77,8 +77,14 @@ def admin_required(func):
 @app.route('/quiz-data', methods=['GET'])
 @auth_required
 def get_quiz_data():
-    quizzes = Quiz.query.all()
-
+    user_id = request.user_id
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+    
+    attempted_quiz_ids = set(score.quiz_id for score in Scores.query.filter_by(user_id=user_id).all())
+    quizzes = Quiz.query.filter(~Quiz.id.in_(attempted_quiz_ids)).all()
+    
     quiz_list = []
     for quiz in quizzes:
         quiz_data = {
@@ -112,8 +118,6 @@ def completed_quizzes():
         subject = chapter.subject
         question_count = len(quiz.questions)
         
-        total_questions = len(quiz.questions)
-        # percentage_score = (score.total_score / total_questions * 100) if total_questions > 0 else 0
         percentage_score = score.total_score
         
         quiz_data = {
@@ -123,7 +127,7 @@ def completed_quizzes():
             'duration': quiz.time_duration,
             'question_count': question_count,
             'attempt_date': score.time_stamp_of_attempt.strftime('%Y-%m-%d'),
-            'total_score_percentage': round(percentage_score, 2),
+            'total_score_percentage': percentage_score,
             'remarks': quiz.remarks
         }
         
@@ -185,3 +189,136 @@ def subject_summary():
         'quiz_list': quiz_list
     }), 200
 
+@app.route('/quiz/<int:quiz_id>', methods=['GET'])
+@auth_required
+def get_quiz(quiz_id):
+    quiz = Quiz.query.get(quiz_id)
+    if not quiz:
+        return jsonify({'error': 'Quiz not found'}), 404
+    
+    questions = Question.query.filter_by(quiz_id=quiz_id).all()
+    if not questions:
+        return jsonify({'error': 'No questions found for this quiz'}), 404
+    
+    question_list = []
+    for question in questions:
+        question_data = {
+            'id': question.id,
+            'time_duration': quiz.time_duration,
+            'question_statement': question.question_statement,
+            'options': question.options,
+            'correct_answer': question.correct_answer
+        }
+        question_list.append(question_data)
+    
+    return jsonify({
+        'question_list': question_list
+    }), 200
+
+@app.route('/quiz-submit', methods=['POST'])
+@auth_required
+def quiz_submit():
+    data = request.get_json()
+
+    user_id = request.user_id
+    quiz_id = data['quiz_id']
+    answers = data['answers']
+
+    def letter_to_number(letter):
+        return {"A": 1, "B": 2, "C": 3, "D": 4}.get(letter, 0)
+
+    for answer in answers:
+        user_answer = UserAnswer.query.filter_by(user_id=user_id, quiz_id=quiz_id, question_id=answer['question_id']).first()
+        if not user_answer:
+            user_answer = UserAnswer(user_id=user_id, quiz_id=quiz_id, question_id=answer['question_id'], selected_answer=answer['selected_answer'], time_taken=answer['time_taken'])
+            question = Question.query.get(answer['question_id'])
+            
+            if question:
+                correct_number = letter_to_number(question.correct_answer)
+                if answer['selected_answer'] == 0:
+                    user_answer.is_correct = None
+                else:
+                    user_answer.is_correct = answer['selected_answer'] == correct_number
+            user_answer.answered_at = datetime.now(timezone.utc)
+            db.session.add(user_answer)
+            db.session.commit()
+        else:
+            user_answer.selected_answer = answer['selected_answer']
+            user_answer.time_taken = answer['time_taken']
+            user_answer.answered_at = datetime.now(timezone.utc)
+            question = Question.query.get(answer['question_id'])
+
+            if question:
+                correct_number = letter_to_number(question.correct_answer)
+                if answer['selected_answer'] == 0:
+                    user_answer.is_correct = None
+                else:
+                    user_answer.is_correct = answer['selected_answer'] == correct_number
+            db.session.commit()
+
+    score = Scores.query.filter_by(user_id=user_id, quiz_id=quiz_id).first()
+    if not score:
+        score = Scores(
+            user_id=user_id,
+            quiz_id=quiz_id,
+            total_score=0,  # will be updated below
+            time_stamp_of_attempt=datetime.now(timezone.utc)
+        )
+        db.session.add(score)
+        db.session.commit()
+    
+    total_score = 0
+    for answer in answers:
+        question = Question.query.get(answer['question_id'])
+        if not question:
+            return jsonify({'error': 'No question found for this answer'}), 404
+        
+        if answer['selected_answer'] == letter_to_number(question.correct_answer):
+            total_score += 1
+    
+    # Store as integer percentage
+    score.total_score = int(round((total_score / len(answers)) * 100))
+    db.session.commit()
+
+    return jsonify({'message': 'Quiz submitted successfully'}), 200
+
+@app.route('/quiz-summary/<int:quiz_id>', methods=['GET'])
+@auth_required
+def quiz_summary(quiz_id):
+    user_id = request.user_id
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+
+    questions = Question.query.filter_by(quiz_id=quiz_id).all()
+    if not questions:
+        return jsonify({'error': 'No questions found for this quiz'}), 404
+
+    score = Scores.query.filter_by(user_id=user_id, quiz_id=quiz_id).first()
+    if not score:
+        return jsonify({'error': 'No score found for this quiz'}), 404
+    
+    quiz_summary_data = []
+    for question in questions:
+        user_answer = UserAnswer.query.filter_by(user_id=user_id, question_id=question.id).order_by(UserAnswer.answered_at.desc()).first()
+        if not user_answer:
+            return jsonify({'error': 'No user answer found for this question'}), 404
+        
+        if user_answer.selected_answer == 0:
+            is_correct = None
+        else:
+            is_correct = user_answer.is_correct
+
+        quiz_summary_data.append({
+            'question_statement': question.question_statement,
+            'options': question.options,
+            'correct_answer': question.correct_answer,
+            'user_answer': user_answer.selected_answer,
+            'is_correct': is_correct,
+            'time_taken': user_answer.time_taken,
+            'total_score': score.total_score
+        })
+    
+    return jsonify({
+        'quiz_summary_data': quiz_summary_data
+    }), 200
