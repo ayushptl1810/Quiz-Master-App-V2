@@ -1,79 +1,54 @@
 <script>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, watch, nextTick, onUnmounted } from "vue";
 import Chart from "chart.js/auto";
 
 export default {
-  name: "RadarChart",
-  setup() {
+  name: "RadarChartAdmin",
+  props: {
+    subjectData: {
+      type: Array,
+      default: () => [],
+    },
+  },
+  setup(props) {
     const chartCanvas = ref(null);
     const chart = ref(null);
-    const loading = ref(true);
-    const error = ref(null);
-    const subjectData = ref([]);
 
-    const fetchSubjectData = async () => {
-      try {
-        loading.value = true;
-        error.value = null;
-
-        const token = localStorage.getItem("token");
-        if (!token) {
-          throw new Error("No authentication token found");
-        }
-
-        const res = await fetch("http://127.0.0.1:5000/subject-summary", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!res.ok) throw new Error("Failed to fetch subject data");
-        const data = await res.json();
-        subjectData.value = data.quiz_list || [];
-      } catch (e) {
-        error.value = e.message || "Error loading chart data";
-        console.error("Error fetching subject data:", e);
-      } finally {
-        loading.value = false;
-      }
-    };
-
-    const createChart = () => {
-      if (!chartCanvas.value || subjectData.value.length === 0) {
-        return;
-      }
-
-      if (chart.value) {
-        chart.value.destroy();
-      }
-
+    const createChart = async () => {
+      if (!chartCanvas.value) return;
+      if (!props.subjectData || props.subjectData.length === 0) return;
+      if (chart.value) chart.value.destroy();
+      await nextTick();
       const ctx = chartCanvas.value.getContext("2d");
-
-      const chartData = {
-        labels: subjectData.value.map((subject) => subject.subject_name),
-        datasets: [
-          {
-            label: "Average Score",
-            data: subjectData.value.map((subject) => subject.average_score),
-            borderColor: "#93c5fd",
-            backgroundColor: "rgba(147, 197, 253, 0.2)",
-            borderWidth: 3,
-            fill: true,
-            pointBackgroundColor: "#93c5fd",
-            pointBorderColor: "#ffffff",
-            pointBorderWidth: 2,
-            pointRadius: 6,
-            pointHoverRadius: 8,
-          },
-        ],
+      const radarAxes = [
+        "Average Score",
+        "Avg Time Taken (s)",
+        "Quiz Attempts",
+      ];
+      const radarData = {
+        labels: radarAxes,
+        datasets: props.subjectData.map((s, i) => ({
+          label: s.subject_name,
+          data: [s.avg_score, s.avg_time_taken, s.quiz_attempts],
+          fill: true,
+          borderColor: `rgba(${50 + i * 30}, ${100 + i * 20}, ${
+            200 - i * 20
+          }, 0.8)`,
+          backgroundColor: `rgba(${50 + i * 30}, ${100 + i * 20}, ${
+            200 - i * 20
+          }, 0.2)`,
+          pointBackgroundColor: `rgba(${50 + i * 30}, ${100 + i * 20}, ${
+            200 - i * 20
+          }, 1)`,
+          pointBorderColor: "#fff",
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        })),
       };
-
       try {
         chart.value = new Chart(ctx, {
           type: "radar",
-          data: chartData,
+          data: radarData,
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -98,7 +73,7 @@ export default {
                     return context[0].label;
                   },
                   label: function (context) {
-                    return `Average Score: ${context.parsed.r.toFixed(1)}`;
+                    return `${context.dataset.label} - ${context.label}: ${context.parsed.r}`;
                   },
                 },
               },
@@ -113,6 +88,7 @@ export default {
                   font: { size: 12 },
                 },
                 ticks: {
+                  display: false,
                   color: "#ffffff",
                   font: { size: 11 },
                   callback: function (value) {
@@ -140,14 +116,17 @@ export default {
       }
     };
 
-    onMounted(async () => {
-      await fetchSubjectData();
-      // Add a small delay to ensure DOM is ready
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      if (chartCanvas.value && subjectData.value.length > 0) {
-        createChart();
-      }
-    });
+    watch(
+      () => props.subjectData,
+      async (newVal) => {
+        if (chart.value) chart.value.destroy();
+        if (newVal && newVal.length > 0) {
+          await nextTick();
+          createChart();
+        }
+      },
+      { deep: true, immediate: true }
+    );
 
     onUnmounted(() => {
       if (chart.value) chart.value.destroy();
@@ -155,9 +134,6 @@ export default {
 
     return {
       chartCanvas,
-      loading,
-      error,
-      subjectData,
     };
   },
 };
@@ -166,9 +142,10 @@ export default {
 <template>
   <div class="chart-container">
     <div class="chart-section">
-      <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="error" class="chart-error">{{ error }}</div>
-      <div v-else-if="subjectData.length === 0" class="chart-no-data">
+      <div
+        v-if="!subjectData || subjectData.length === 0"
+        class="chart-no-data"
+      >
         No subject data available
       </div>
       <canvas v-else ref="chartCanvas" class="radar-chart"></canvas>
@@ -182,33 +159,12 @@ export default {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.75rem;
   padding: 1.5rem;
-  margin-top: 2rem;
   position: relative;
 }
 
 .chart-section {
   height: 400px;
   position: relative;
-}
-
-.chart-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #ffffff;
-  font-size: 1.1rem;
-}
-
-.chart-error {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #ef4444;
-  font-size: 1.1rem;
-  text-align: center;
-  padding: 1rem;
 }
 
 .chart-no-data {

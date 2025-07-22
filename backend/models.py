@@ -101,8 +101,14 @@ class Scores(db.Model):
 class Admin(db.Model):
     id = db.Column(db.Integer, primary_key=True)
 
-    username = db.Column(db.String(128), unique=True, nullable=False)
+    email = db.Column(db.String(128), unique=True, nullable=False)
     password = db.Column(db.String(128), nullable=False)
+
+    def set_password(self, password):
+        self.password = generate_password_hash(password, method='pbkdf2:sha256')
+    def check_password(self, password):
+        return check_password_hash(self.password, password)
+
 
 with app.app_context():
     db.create_all()
@@ -110,7 +116,7 @@ with app.app_context():
     admin = Admin.query.first()
 
     if not admin:
-        admin = Admin(username = 'Admin1', password=generate_password_hash('123', method='pbkdf2:sha256'))
+        admin = Admin(email = 'admin@gmail.com', password=generate_password_hash('123', method='pbkdf2:sha256'))
         db.session.add(admin)
         db.session.commit()
     

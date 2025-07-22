@@ -9,8 +9,6 @@ from datetime import datetime, timezone
 
 @app.route('/login', methods=['POST'])
 def login():
-   
-    print("Login route hit")
     data = request.get_json()
     
     user = User.query.filter_by(email=data['email']).first()
@@ -20,6 +18,17 @@ def login():
     else:
         return jsonify({'error': 'Invalid credentials'}), 401
     
+@app.route('/admin-login', methods=['POST'])
+def admin_login():
+    data = request.get_json()
+
+    admin = Admin.query.filter_by(email=data['email']).first()
+    if admin and admin.check_password(data['password']):
+        token = jwt.encode({'admin_id': admin.id}, app.config['SECRET_KEY'], algorithm='HS256')
+        return jsonify({'token': token}), 200
+    else:
+        return jsonify({'error': 'Invalid credentials'}), 401
+
 @app.route('/register', methods=['POST'])
 def register():
     data = request.get_json()
@@ -46,6 +55,11 @@ def register():
     db.session.commit()
     return jsonify({'message': 'User created successfully'}), 201
 
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return jsonify({'message': 'Logged out successfully'}), 200
+    
 def auth_required(func):
     @wraps(func)
     def inner(*args, **kwargs):
@@ -67,10 +81,19 @@ def auth_required(func):
 def admin_required(func):
     @wraps(func)
     def inner(*args, **kwargs):
-        if 'admin_id' in session:
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        try:
+            payload = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
+            request.admin_id = payload['admin_id']
             return func(*args, **kwargs)
-        else:
-            return jsonify({'error': 'Admin access required'}), 403
+        except jwt.ExpiredSignatureError:
+            return jsonify({'error': 'Token expired'}), 401
+        except jwt.InvalidTokenError:
+            return jsonify({'error': 'Invalid token'}), 401
     return inner
 
 
@@ -322,3 +345,108 @@ def quiz_summary(quiz_id):
     return jsonify({
         'quiz_summary_data': quiz_summary_data
     }), 200
+
+@app.route('/fetch-details', methods=['GET'])
+@admin_required
+def fetch_details():
+    subjects = Subject.query.all()
+    result = []
+    for subject in subjects:
+        chapters = Chapter.query.filter_by(subject_id=subject.id).all()
+        chapters_list = []
+        for chapter in chapters:
+            quiz_count = Quiz.query.filter_by(chapter_id=chapter.id).count()
+            chapters_list.append({
+                'chapter_name': chapter.name,
+                'chapter_description': chapter.description,
+                'number_of_quiz': quiz_count
+            })
+        result.append({
+            'subject_name': subject.name,
+            'number_of_chapters': len(chapters),
+            'chapters': chapters_list
+        })
+    return jsonify(result), 200
+
+@app.route('/delete-chapter/<string:chapter_name>', methods=['DELETE'])
+@admin_required
+def delete_chapter(chapter_name):
+    chapter = Chapter.query.filter_by(name=chapter_name).first_or_404()
+    if not chapter:
+        return jsonify({'error': 'Chapter not found'}), 404
+
+    quizzes = Quiz.query.filter_by(chapter_id=chapter.id).all()
+    for quiz in quizzes:
+        questions = Question.query.filter_by(quiz_id=quiz.id).all()
+        for question in questions:
+            UserAnswer.query.filter_by(question_id=question.id).delete()
+            db.session.delete(question)
+
+        Scores.query.filter_by(quiz_id=quiz.id).delete()
+        db.session.delete(quiz)
+
+    db.session.delete(chapter)
+    db.session.commit()
+    return jsonify({'message': 'Chapter and all related data deleted successfully'}), 200
+
+@app.route('/edit-chapter/<string:chapter_name>', methods=['PUT'])
+@admin_required
+def edit_chapter(chapter_name):
+    data = request.get_json()
+    chapter = Chapter.query.filter_by(name=chapter_name).first()
+    if not chapter:
+        return jsonify({'error': 'Chapter not found'}), 404
+    
+    chapter.name = data['chapter_name']
+    chapter.description = data['chapter_description']
+    db.session.commit()
+
+    return jsonify({'message': 'Chapter updated successfully'}), 200
+
+@app.route('/add-chapter', methods=['POST'])
+@admin_required
+def add_chapter():
+    data = request.get_json()
+
+    subject = Subject.query.filter_by(name=data['subject_name']).first()
+    if not subject:
+        return jsonify({'error': 'Subject not found'}), 404
+
+    chapter = Chapter(name=data['chapter_name'], description=data['chapter_description'], subject_id=subject.id)
+    db.session.add(chapter)
+    db.session.commit()
+    return jsonify({'message': 'Chapter added successfully'}), 200
+
+@app.route('/admin-chart', methods=['GET'])
+@admin_required
+def admin_chart():
+    subjects = Subject.query.all()
+
+    data = []
+    for subject in subjects:
+        chapters = Chapter.query.filter_by(subject_id=subject.id).all()
+        total_score = 0
+        total_time_taken = 0
+        score_count = 0
+        time_count = 0
+
+        for chapter in chapters:
+            quizzes = Quiz.query.filter_by(chapter_id=chapter.id).all()
+            for quiz in quizzes:
+                scores = Scores.query.filter_by(quiz_id=quiz.id).all()
+                for score in scores:    
+                    total_score += score.total_score
+                    score_count += 1
+                user_answers = UserAnswer.query.filter_by(quiz_id=quiz.id).all()
+                for user_answer in user_answers:
+                    total_time_taken += user_answer.time_taken
+                    time_count += 1
+
+        data.append({   
+            'subject_name': subject.name,
+            'avg_score': total_score / score_count if score_count else 0,
+            'avg_time_taken': total_time_taken / time_count if time_count else 0,
+            'quiz_attempts': score_count 
+            })
+        
+    return jsonify({'subject_data': data}), 200

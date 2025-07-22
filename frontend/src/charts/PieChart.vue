@@ -147,7 +147,6 @@ export default {
     watch(() => props.quizData, updateChart, { deep: true });
 
     onMounted(async () => {
-      console.log("BarChart mounted, canvas:", chartCanvas.value);
       if (props.quizData.length > 0) {
         loading.value = false;
         await nextTick();

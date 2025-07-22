@@ -1,14 +1,14 @@
 <script>
 import { ref } from "vue";
 import LineChart from "../charts/LineChart.vue";
-import RadarChart from "../charts/RadarChart.vue";
+import RadarChartUser from "../charts/RadarChartUser.vue";
 import StackedBarChart from "../charts/StackedBarChart.vue";
 
 export default {
   name: "StudentSummary",
   components: {
     LineChart,
-    RadarChart,
+    RadarChartUser,
     StackedBarChart,
   },
   setup() {
@@ -50,7 +50,7 @@ export default {
   <LineChart :authToken="authToken" />
   <div class="row">
     <div class="col-md-6">
-      <RadarChart :authToken="authToken" />
+      <RadarChartUser :authToken="authToken" />
     </div>
     <div class="col-md-6">
       <StackedBarChart :authToken="authToken" />

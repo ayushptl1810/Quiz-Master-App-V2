@@ -1,12 +1,12 @@
 <script>
 import { ref, onMounted } from "vue";
-import BarChart from "../charts/BarChart.vue";
+import BarChartUser from "../charts/BarChartUser.vue";
 import PieChart from "../charts/PieChart.vue";
 
 export default {
   name: "QuizSummary",
   components: {
-    BarChart,
+    BarChartUser,
     PieChart,
   },
   props: {
@@ -88,7 +88,7 @@ export default {
 
       <div v-else class="charts-container">
         <div class="chart-wrapper">
-          <BarChart :quizData="quizData" />
+          <BarChartUser :quizData="quizData" />
         </div>
         <div class="chart-wrapper">
           <PieChart :quizData="quizData" />
@@ -162,8 +162,7 @@ export default {
   transition: background 0.2s, color 0.2s;
 }
 .back-dashboard-btn:hover {
-  background: #e0e7ef;
-  color: #6366f1;
+  background: #939aa1;
 }
 
 .quiz-summary-title {

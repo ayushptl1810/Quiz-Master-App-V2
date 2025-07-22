@@ -56,13 +56,30 @@ export default {
 
         this.$router.push("/dashboard");
       } catch (error) {
-        console.error("Login failed:", error.response?.data || error.message);
+        try {
+          const response = await axios.post(
+            "http://127.0.0.1:5000/admin-login",
+            {
+              email: this.email,
+              password: this.password,
+            },
+            {
+              headers: {
+                "Content-Type": "application/json",
+              },
+            }
+          );
+          console.log("Admin login successful:", response.data);
+          localStorage.setItem("token", response.data.token);
 
-        if (error.response) {
-          // Server responded with an error
-          if (error.response.status === 401) {
-            this.toast.error("Invalid email or password");
-          }
+          this.toast.success("Admin login successful! Redirecting...");
+          this.$router.push("/admin-dashboard");
+        } catch (error) {
+          console.error(
+            "Admin login failed:",
+            error.response?.data || error.message
+          );
+          this.toast.error("Invalid email or password");
         }
       } finally {
         this.isLoading = false;

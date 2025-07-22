@@ -3,9 +3,9 @@ import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
 import Chart from "chart.js/auto";
 
 export default {
-  name: "BarChart",
+  name: "BarChartAdmin",
   props: {
-    quizData: {
+    subjectData: {
       type: Array,
       default: () => [],
     },
@@ -17,15 +17,12 @@ export default {
     const error = ref(null);
 
     const createChart = async () => {
-      console.log("Creating chart with data:", props.quizData);
-      console.log("Canvas element:", chartCanvas.value);
-
       if (!chartCanvas.value) {
         console.log("Canvas not ready, waiting...");
         return;
       }
 
-      if (props.quizData.length === 0) {
+      if (props.subjectData.length === 0) {
         console.log("No data available");
         return;
       }
@@ -36,29 +33,14 @@ export default {
 
       const ctx = chartCanvas.value.getContext("2d");
 
-      // Process the data to create meaningful chart data
-      const questionNumbers = props.quizData.map((_, index) => `Q${index + 1}`);
-      const timeTakenData = props.quizData.map((item) => item.time_taken || 0);
-      const correctAnswers = props.quizData.filter(
-        (item) => item.is_correct
-      ).length;
-      const totalQuestions = props.quizData.length;
-
-      console.log("Processed chart data:", {
-        labels: questionNumbers,
-        data: timeTakenData,
-        correctAnswers,
-        totalQuestions,
-      });
-
       const chartData = {
-        labels: questionNumbers,
+        labels: props.subjectData.map((item) => item.subject_name),
         datasets: [
           {
-            label: "Time Taken (seconds)",
-            data: timeTakenData,
-            backgroundColor: "rgba(99, 102, 241, 0.8)",
-            borderColor: "rgba(99, 102, 241, 1)",
+            label: "Quiz Attempts",
+            data: props.subjectData.map((item) => item.quiz_attempts),
+            backgroundColor: "rgba(255, 99, 132, 0.8)",
+            borderColor: "rgba(255, 99, 132, 1)",
             borderWidth: 1,
           },
         ],
@@ -84,7 +66,7 @@ export default {
               },
               title: {
                 display: true,
-                text: `Quiz Performance - Time Taken`,
+                text: `Quiz Performance - Number of Attempts`,
                 color: "#ffffff",
                 font: { size: 16, weight: "bold" },
               },
@@ -101,7 +83,7 @@ export default {
                     return context[0].label;
                   },
                   label: function (context) {
-                    return `${context.dataset.label}: ${context.parsed.y} seconds`;
+                    return `${context.dataset.label}: ${context.parsed.y} attempts`;
                   },
                 },
               },
@@ -127,15 +109,18 @@ export default {
               y: {
                 ticks: {
                   color: "#ffffff",
+                  stepSize: 1,
                 },
                 grid: {
                   color: "rgba(255, 255, 255, 0.1)",
                 },
                 title: {
                   display: true,
-                  text: "Time (seconds)",
+                  text: "Number of Attempts",
                   color: "#ffffff",
                 },
+                min: 0,
+                max: 10,
               },
             },
           },
@@ -147,18 +132,17 @@ export default {
     };
 
     const updateChart = async () => {
-      if (props.quizData.length > 0) {
+      if (props.subjectData.length > 0) {
         loading.value = false;
         await nextTick();
         await createChart();
       }
     };
 
-    watch(() => props.quizData, updateChart, { deep: true });
+    watch(() => props.subjectData, updateChart, { deep: true });
 
     onMounted(async () => {
-      console.log("BarChart mounted, canvas:", chartCanvas.value);
-      if (props.quizData.length > 0) {
+      if (props.subjectData.length > 0) {
         loading.value = false;
         await nextTick();
         await createChart();
@@ -185,10 +169,10 @@ export default {
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
       <div v-else-if="error" class="chart-error">{{ error }}</div>
-      <div v-else-if="quizData.length === 0" class="chart-no-data">
+      <div v-else-if="subjectData.length === 0" class="chart-no-data">
         No quiz data available
       </div>
-      <canvas v-else ref="chartCanvas" class="stacked-bar-chart"></canvas>
+      <canvas v-else ref="chartCanvas" class="bar-chart"></canvas>
     </div>
   </div>
 </template>
@@ -237,7 +221,7 @@ export default {
   font-size: 1.1rem;
 }
 
-.stacked-bar-chart {
+.bar-chart {
   width: 100% !important;
   height: 100% !important;
 }

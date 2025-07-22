@@ -165,6 +165,9 @@ export default {
     stopTimer() {
       if (this.timer) clearInterval(this.timer);
     },
+    getOptionLetter(index) {
+      return ["A", "B", "C", "D"][index];
+    },
   },
   mounted() {
     this.fetchQuiz().then(() => {
@@ -239,11 +242,20 @@ export default {
             v-for="(option, i) in questionList[currentQuestionIndex].options"
             :key="option"
             class="quiz-option"
-            :class="{ selected: selectedAnswer === option }"
+            :class="{
+              selected:
+                selectedOptions[currentQuestionIndex]?.answer ===
+                getOptionLetter(i),
+            }"
             @click="selectOption(option)"
           >
             <span class="quiz-option-label">{{ option }}</span>
-            <span v-if="selectedAnswer === option">
+            <span
+              v-if="
+                selectedOptions[currentQuestionIndex]?.answer ===
+                getOptionLetter(i)
+              "
+            >
               <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
                 <path
                   d="M5 10.5L9 14.5L15 7.5"
