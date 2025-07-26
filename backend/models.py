@@ -49,6 +49,7 @@ class Chapter(db.Model):
 class Quiz(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     chapter_id = db.Column(db.Integer, db.ForeignKey('chapter.id'), nullable=False)
+    name = db.Column(db.String(128), nullable=False, unique=True)
 
     date_of_quiz = db.Column(db.Date, nullable=False)
     time_duration = db.Column(db.Integer, nullable=False)
@@ -64,7 +65,7 @@ class Question(db.Model):
     quiz_id = db.Column(db.Integer, db.ForeignKey('quiz.id'), nullable=False)
     chapter_id = db.Column(db.Integer, db.ForeignKey('chapter.id'), nullable=False) 
 
-    question_statement = db.Column(db.String(256), nullable=False)
+    question_statement = db.Column(db.String(256), nullable=False, unique=True)
     options = db.Column(JSON, nullable=False) 
     correct_answer = db.Column(db.String(1), nullable=False)
 
@@ -181,16 +182,16 @@ with app.app_context():
         
         # Create sample quizzes
         quizzes_data = [
-            {'chapter_name': 'Calculus', 'date_of_quiz': datetime(2024, 3, 15), 'time_duration': 60, 'remarks': 'Mid-term assessment'},
-            {'chapter_name': 'Algebra', 'date_of_quiz': datetime(2024, 3, 20), 'time_duration': 45, 'remarks': 'Chapter test'},
-            {'chapter_name': 'Mechanics', 'date_of_quiz': datetime(2024, 3, 25), 'time_duration': 90, 'remarks': 'Comprehensive test'},
-            {'chapter_name': 'Organic Chemistry', 'date_of_quiz': datetime(2024, 3, 30), 'time_duration': 75, 'remarks': 'Lab practical'},
-            {'chapter_name': 'Programming Fundamentals', 'date_of_quiz': datetime(2024, 4, 5), 'time_duration': 120, 'remarks': 'Coding assessment'},
-            {'chapter_name': 'Cell Biology', 'date_of_quiz': datetime(2024, 4, 10), 'time_duration': 60, 'remarks': 'Theory test'},
-            {'chapter_name': 'Data Structures', 'date_of_quiz': datetime(2024, 4, 15), 'time_duration': 90, 'remarks': 'Implementation test'},
-            {'chapter_name': 'Genetics', 'date_of_quiz': datetime(2024, 4, 20), 'time_duration': 60, 'remarks': 'Problem solving'},
-            {'chapter_name': 'Thermodynamics', 'date_of_quiz': datetime(2024, 4, 25), 'time_duration': 75, 'remarks': 'Numerical problems'},
-            {'chapter_name': 'Geometry', 'date_of_quiz': datetime(2024, 4, 30), 'time_duration': 45, 'remarks': 'Theorems and proofs'}
+            {'chapter_name': 'Calculus', 'name': 'Calculus Quiz 1', 'date_of_quiz': datetime(2024, 3, 15), 'time_duration': 60, 'remarks': 'Mid-term assessment'},
+            {'chapter_name': 'Algebra', 'name': 'Algebra Quiz 1', 'date_of_quiz': datetime(2024, 3, 20), 'time_duration': 45, 'remarks': 'Chapter test'},
+            {'chapter_name': 'Mechanics', 'name': 'Mechanics Quiz 1', 'date_of_quiz': datetime(2024, 3, 25), 'time_duration': 90, 'remarks': 'Comprehensive test'},
+            {'chapter_name': 'Organic Chemistry', 'name': 'Organic Chemistry Quiz 1', 'date_of_quiz': datetime(2024, 3, 30), 'time_duration': 75, 'remarks': 'Lab practical'},
+            {'chapter_name': 'Programming Fundamentals', 'name': 'Programming Fundamentals Quiz 1', 'date_of_quiz': datetime(2024, 4, 5), 'time_duration': 120, 'remarks': 'Coding assessment'},
+            {'chapter_name': 'Cell Biology', 'name': 'Cell Biology Quiz 1', 'date_of_quiz': datetime(2024, 4, 10), 'time_duration': 60, 'remarks': 'Theory test'},
+            {'chapter_name': 'Data Structures', 'name': 'Data Structures Quiz 1', 'date_of_quiz': datetime(2024, 4, 15), 'time_duration': 90, 'remarks': 'Implementation test'},
+            {'chapter_name': 'Genetics', 'name': 'Genetics Quiz 1', 'date_of_quiz': datetime(2024, 4, 20), 'time_duration': 60, 'remarks': 'Problem solving'},
+            {'chapter_name': 'Thermodynamics', 'name': 'Thermodynamics Quiz 1', 'date_of_quiz': datetime(2024, 4, 25), 'time_duration': 75, 'remarks': 'Numerical problems'},
+            {'chapter_name': 'Geometry', 'name': 'Geometry Quiz 1', 'date_of_quiz': datetime(2024, 4, 30), 'time_duration': 45, 'remarks': 'Theorems and proofs'}
         ]
         
         for quiz_data in quizzes_data:
@@ -203,6 +204,7 @@ with app.app_context():
                 if not existing_quiz:
                     quiz = Quiz(
                         chapter_id=chapter.id,
+                        name=quiz_data['name'],
                         date_of_quiz=quiz_data['date_of_quiz'],
                         time_duration=quiz_data['time_duration'],
                         remarks=quiz_data['remarks']

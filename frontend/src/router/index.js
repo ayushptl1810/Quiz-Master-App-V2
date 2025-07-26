@@ -4,6 +4,7 @@ import st_dashboard from "../views/st_dashboard.vue";
 import quizPage from "../views/quizPage.vue";
 import quizSummaryPage from "../views/quizSummaryPage.vue";
 import adminDashboard from "../views/adminDashboard.vue";
+import quizManagement from "../views/quizManagement.vue";
 
 const routes = [
   { path: "/", name: "login_signup", component: login_signup },
@@ -26,6 +27,11 @@ const routes = [
     path: "/admin-dashboard",
     name: "adminDashboard",
     component: adminDashboard,
+  },
+  {
+    path: "/quiz-management/:chapterName",
+    name: "quizManagement",
+    component: quizManagement,
   },
 ];
 

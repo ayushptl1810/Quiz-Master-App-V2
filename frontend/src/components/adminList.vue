@@ -146,11 +146,9 @@ export default {
         }
       }
     },
-    handleAddQuiz(chapterName) {
-      alert(`Add quiz to chapter: ${chapterName}`);
-    },
+
     handleManageQuizzes(chapterName) {
-      alert(`Manage quizzes for chapter: ${chapterName}`);
+      this.$router.push(`/quiz-management/${chapterName}`);
     },
   },
   mounted() {
@@ -329,7 +327,6 @@ export default {
       </div>
     </div>
 
-    <!-- Chapter Modal -->
     <div
       class="modal fade show"
       tabindex="-1"
@@ -406,7 +403,6 @@ export default {
         </div>
       </div>
     </div>
-    <!-- End Chapter Modal -->
   </div>
 </template>
 

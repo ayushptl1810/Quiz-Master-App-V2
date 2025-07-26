@@ -32,7 +32,8 @@ def admin_login():
 @app.route('/register', methods=['POST'])
 def register():
     data = request.get_json()
-    if not data or not all(key in data for key in ['email', 'username', 'password', 'confirm_password', 'full_name', 'qualification', 'date_of_birth']):
+    if not data or not all(key in data for key in ['email', 'username', 'password', 'confirm_password'
+                                                   , 'full_name', 'qualification', 'date_of_birth']):
         return jsonify({'error': 'Invalid request'}), 400
     
     if User.query.filter_by(email=data['email']).first():
@@ -49,7 +50,12 @@ def register():
     except ValueError:
         return jsonify({'error': 'Invalid date format. Use YYYY-MM-DD.'}), 400
 
-    user = User(email=data['email'], username=data['username'], full_name=data['full_name'], qualification=data['qualification'], date_of_birth=dob)
+    user = User(email=data['email'], 
+                username=data['username'], 
+                full_name=data['full_name'], 
+                qualification=data['qualification'], 
+                date_of_birth=dob)
+    
     user.set_password(data['password'])
     db.session.add(user)
     db.session.commit()
@@ -188,9 +194,17 @@ def subject_summary():
         
         subject_avg_scores[subject_name]['scores'].append(score.total_score)
 
-        skipped_questions = UserAnswer.query.filter_by(user_id=user_id, quiz_id=score.quiz.id, selected_answer='0').count()
-        correct_questions = UserAnswer.query.filter_by(user_id=user_id, quiz_id=score.quiz.id, is_correct=True).count()
-        incorrect_questions = UserAnswer.query.filter_by(user_id=user_id, quiz_id=score.quiz.id, is_correct=False).count()
+        skipped_questions = UserAnswer.query.filter_by(user_id=user_id, 
+                                                       quiz_id=score.quiz.id, 
+                                                       selected_answer='0').count()
+        
+        correct_questions = UserAnswer.query.filter_by(user_id=user_id, 
+                                                       quiz_id=score.quiz.id, 
+                                                       is_correct=True).count()
+        
+        incorrect_questions = UserAnswer.query.filter_by(user_id=user_id, 
+                                                         quiz_id=score.quiz.id,
+                                                         is_correct=False).count()
 
         subject_avg_scores[subject_name]['skipped_questions'] += skipped_questions
         subject_avg_scores[subject_name]['correct_questions'] += correct_questions
@@ -251,9 +265,17 @@ def quiz_submit():
         return {"A": 1, "B": 2, "C": 3, "D": 4}.get(letter, 0)
 
     for answer in answers:
-        user_answer = UserAnswer.query.filter_by(user_id=user_id, quiz_id=quiz_id, question_id=answer['question_id']).first()
+        user_answer = UserAnswer.query.filter_by(user_id=user_id, 
+                                                 quiz_id=quiz_id, 
+                                                 question_id=answer['question_id']).first()
+        
         if not user_answer:
-            user_answer = UserAnswer(user_id=user_id, quiz_id=quiz_id, question_id=answer['question_id'], selected_answer=answer['selected_answer'], time_taken=answer['time_taken'])
+            user_answer = UserAnswer(user_id=user_id, 
+                                     quiz_id=quiz_id, 
+                                     question_id=answer['question_id'], 
+                                     selected_answer=answer['selected_answer'], 
+                                     time_taken=answer['time_taken'])
+            
             question = Question.query.get(answer['question_id'])
             
             if question:
@@ -323,7 +345,10 @@ def quiz_summary(quiz_id):
     
     quiz_summary_data = []
     for question in questions:
-        user_answer = UserAnswer.query.filter_by(user_id=user_id, question_id=question.id).order_by(UserAnswer.answered_at.desc()).first()
+        user_answer = UserAnswer.query.filter_by(
+            user_id=user_id, 
+            question_id=question.id).order_by(UserAnswer.answered_at.desc()).first()
+
         if not user_answer:
             return jsonify({'error': 'No user answer found for this question'}), 404
         
@@ -371,7 +396,7 @@ def fetch_details():
 @app.route('/delete-chapter/<string:chapter_name>', methods=['DELETE'])
 @admin_required
 def delete_chapter(chapter_name):
-    chapter = Chapter.query.filter_by(name=chapter_name).first_or_404()
+    chapter = Chapter.query.filter_by(name=chapter_name).first()
     if not chapter:
         return jsonify({'error': 'Chapter not found'}), 404
 
@@ -412,7 +437,10 @@ def add_chapter():
     if not subject:
         return jsonify({'error': 'Subject not found'}), 404
 
-    chapter = Chapter(name=data['chapter_name'], description=data['chapter_description'], subject_id=subject.id)
+    chapter = Chapter(name=data['chapter_name'], 
+                      description=data['chapter_description'], 
+                      subject_id=subject.id)
+    
     db.session.add(chapter)
     db.session.commit()
     return jsonify({'message': 'Chapter added successfully'}), 200
@@ -450,3 +478,168 @@ def admin_chart():
             })
         
     return jsonify({'subject_data': data}), 200
+
+@app.route('/quiz-management/<string:chapter_name>', methods=['GET'])
+@admin_required
+def quiz_management(chapter_name):
+    chapter = Chapter.query.filter_by(name=chapter_name).first()
+    if not chapter:
+        return jsonify({'error': 'Chapter not found'}), 404
+    
+    quizzes = Quiz.query.filter_by(chapter_id=chapter.id).all()
+    quiz_list = []
+    for quiz in quizzes:
+        quiz_list.append({
+            'quiz_id': quiz.id,
+            'quiz_name': quiz.name,
+            'total_questions': len(quiz.questions), 
+            'subject_name': chapter.subject.name,
+            'date_of_quiz': quiz.date_of_quiz.strftime('%Y-%m-%d') if quiz.date_of_quiz else None,
+            'time_duration': quiz.time_duration,
+            'remarks': quiz.remarks
+        })
+    return jsonify({'quiz_list': quiz_list}), 200
+
+@app.route('/delete-quiz/<string:quiz_name>', methods=['DELETE'])
+@admin_required
+def delete_quiz(quiz_name):
+    quiz = Quiz.query.filter_by(name=quiz_name).first()
+    if not quiz:
+        return jsonify({'error': 'Quiz not found'}), 404
+    
+    questions = Question.query.filter_by(quiz_id=quiz.id).all()
+    for question in questions:
+        UserAnswer.query.filter_by(question_id=question.id).delete()
+        db.session.delete(question)
+    
+    scores = Scores.query.filter_by(quiz_id=quiz.id).all()
+    for score in scores:
+        UserAnswer.query.filter_by(quiz_id=quiz.id).delete()
+        db.session.delete(score)
+
+    user_answers = UserAnswer.query.filter_by(quiz_id=quiz.id).all()
+    for user_answer in user_answers:
+        db.session.delete(user_answer)
+    
+    db.session.delete(quiz)
+    db.session.commit()
+    return jsonify({'message': 'Quiz deleted successfully'}), 200
+
+@app.route('/edit-quiz/<string:quiz_name>', methods=['PUT'])
+@admin_required
+def edit_quiz(quiz_name):
+    data = request.get_json()
+    quiz = Quiz.query.filter_by(name=quiz_name).first()
+    if not quiz:
+        return jsonify({'error': 'Quiz not found'}), 404
+    
+    quiz.name = data['quiz_name']
+    quiz.date_of_quiz = datetime.strptime(data['date_of_quiz'], '%Y-%m-%d').date() if data['date_of_quiz'] else None
+    quiz.time_duration = data['time_duration']
+    quiz.remarks = data['remarks']
+    db.session.commit()
+    return jsonify({'message': 'Quiz updated successfully'}), 200
+
+@app.route('/add-quiz', methods=['POST'])
+@admin_required
+def add_quiz():
+    data = request.get_json()
+    chapter = Chapter.query.filter_by(name=data['chapter_name']).first()
+    if not chapter:
+        return jsonify({'error': 'Chapter not found'}), 404
+    
+    quiz = Quiz(name=data['quiz_name'], 
+                date_of_quiz=datetime.strptime(data['date_of_quiz'], '%Y-%m-%d').date() if data['date_of_quiz'] else None, 
+                time_duration=data['time_duration'], 
+                remarks=data['remarks'], 
+                chapter_id=chapter.id)
+    
+    db.session.add(quiz)
+    db.session.commit()
+    return jsonify({'message': 'Quiz added successfully'}), 200
+
+@app.route('/fetch_questions/<string:quiz_name>', methods=['GET'])
+@admin_required
+def fetch_questions(quiz_name):
+    quiz = Quiz.query.filter_by(name=quiz_name).first()
+    if not quiz:
+        return jsonify({'error': 'Quiz not found'}), 404
+    
+    questions = Question.query.filter_by(quiz_id=quiz.id).all()
+
+    options = {'A': 1, 'B': 2, 'C': 3, 'D': 4}
+    results = []
+    for question in questions:
+
+        options_list = question.options
+        correct_option = options_list[options[question.correct_answer] - 1]
+        
+        results.append({
+            'question_id': question.id,
+            'question_statement': question.question_statement,
+            'option_a': options_list[0],
+            'option_b': options_list[1],
+            'option_c': options_list[2],
+            'option_d': options_list[3],
+            'correct_answer': correct_option
+        })
+    return jsonify({'questions': results}), 200
+
+@app.route('/update-question/<question_id>', methods=['PUT'])
+@admin_required
+def update_question(question_id):
+    data = request.get_json()
+    question = Question.query.get(question_id)
+    if not question:
+        return jsonify({'error': 'Question not found'}), 404
+    
+    question.question_statement = data['question_statement']
+    question.options = data['options']
+    question.correct_answer = data['correct_answer']
+    db.session.commit()
+    return jsonify({'message': 'Question updated successfully'}), 200
+
+@app.route('/delete-question/<question_id>', methods=['DELETE'])
+@admin_required
+def delete_question(question_id):
+    question = Question.query.get(question_id)
+    if not question:
+        return jsonify({'error': 'Question not found'}), 404
+    
+    user_answers = UserAnswer.query.filter_by(question_id=question_id).all()
+    for user_answer in user_answers:
+        db.session.delete(user_answer)
+
+    quiz = Quiz.query.filter_by(id=question.quiz_id).first()
+    if not quiz:
+        return jsonify({'error': 'Quiz not found'}), 404
+    
+    scores = Scores.query.filter_by(quiz_id=quiz.id).all()
+    for score in scores:
+        new_total_score = (score.total_score * (len(quiz.questions) - 1)) / len(quiz.questions)
+        score.total_score = new_total_score
+        db.session.commit()
+        
+    
+    db.session.delete(question)
+    db.session.commit()
+    return jsonify({'message': 'Question deleted successfully'}), 200
+
+@app.route('/add-question', methods=['POST'])
+@admin_required
+def add_question():
+    data = request.get_json()
+    quiz = Quiz.query.filter_by(name=data['quiz_name']).first()
+    if not quiz:
+        return jsonify({'error': 'Quiz not found'}), 404
+    
+
+    
+    question = Question(question_statement=data['question_statement'],
+                        options=data['options'],
+                        correct_answer=data['correct_answer'],
+                        quiz_id=quiz.id,
+                        chapter_id=quiz.chapter_id)
+    db.session.add(question)
+    db.session.commit()
+    return jsonify({'message': 'Question added successfully'}), 200
