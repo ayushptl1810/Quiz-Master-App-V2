@@ -76,8 +76,17 @@ def auth_required(func):
         token = auth_header.split(' ')[1]
         try:
             payload = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
-            request.user_id = payload['user_id']
-            return func(*args, **kwargs)
+            if 'user_id' in payload:
+                request.user_id = payload['user_id']
+                return func(*args, **kwargs)
+
+            elif 'admin_id' in payload:
+                request.admin_id = payload['admin_id']
+                request.user_id = payload['admin_id']
+                return func(*args, **kwargs)
+            else:
+                return jsonify({'error': 'Invalid token format'}), 401
+
         except jwt.ExpiredSignatureError:
             return jsonify({'error': 'Token expired'}), 401
         except jwt.InvalidTokenError:
@@ -95,6 +104,7 @@ def admin_required(func):
         try:
             payload = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
             request.admin_id = payload['admin_id']
+            
             return func(*args, **kwargs)
         except jwt.ExpiredSignatureError:
             return jsonify({'error': 'Token expired'}), 401
@@ -643,3 +653,85 @@ def add_question():
     db.session.add(question)
     db.session.commit()
     return jsonify({'message': 'Question added successfully'}), 200
+
+@app.route('/fetch-students', methods=['GET'])
+@admin_required
+def fetch_students():
+    students = User.query.all()
+    student_list = []
+
+    for student in students:
+        scores = Scores.query.filter_by(user_id=student.id).all()
+
+        student_list.append({
+            'student_id': student.id,
+            'student_name': student.full_name,
+            'student_email': student.email,
+            'student_qualification': student.qualification,
+            'quizzes_taken': len(scores)
+        })
+    return jsonify({'student_list': student_list}), 200
+
+@app.route('/delete-student/<student_id>', methods=['DELETE'])
+@admin_required
+def delete_student(student_id):
+    student = User.query.get(student_id)
+    if not student:
+        return jsonify({'error': 'Student not found'}), 404
+    
+    Scores.query.filter_by(user_id=student_id).delete()
+    UserAnswer.query.filter_by(user_id=student_id).delete()
+    db.session.delete(student)
+    db.session.commit()
+    return jsonify({'message': 'Student deleted successfully'}), 200
+
+@app.route('/add-subject', methods=['POST'])
+@admin_required
+def add_subject():
+    data = request.get_json()
+    subject = Subject(name=data['subject_name'], description=data['subject_description'])
+    db.session.add(subject)
+    db.session.commit()
+    return jsonify({'message': 'Subject added successfully'}), 200
+
+@app.route('/edit-subject/<subject_id>', methods=['PUT'])
+@admin_required
+def edit_subject(subject_id):
+    data = request.get_json()
+    subject = Subject.query.get(subject_id)
+    if not subject:
+        return jsonify({'error': 'Subject not found'}), 404
+    
+    subject.name = data['subject_name']
+    subject.description = data['subject_description']
+    db.session.commit()
+    return jsonify({'message': 'Subject updated successfully'}), 200
+
+@app.route('/delete-subject/<subject_id>', methods=['DELETE'])
+@admin_required
+def delete_subject(subject_id):
+    subject = Subject.query.get(subject_id)
+    if not subject:
+        return jsonify({'error': 'Subject not found'}), 404
+    
+    chapters = Chapter.query.filter_by(subject_id=subject.id).all()
+    
+    for chapter in chapters:
+        quizzes = Quiz.query.filter_by(chapter_id=chapter.id).all()
+
+        for quiz in quizzes:
+            questions = Question.query.filter_by(quiz_id=quiz.id).all()
+            
+            for question in questions:
+                UserAnswer.query.filter_by(question_id=question.id).delete()
+                db.session.delete(question)
+
+            Scores.query.filter_by(quiz_id=quiz.id).delete()
+            UserAnswer.query.filter_by(quiz_id=quiz.id).delete()
+            db.session.delete(quiz)
+        
+        db.session.delete(chapter)
+    db.session.delete(subject)
+    db.session.commit()
+    
+    return jsonify({'message': 'Subject deleted successfully'}), 200

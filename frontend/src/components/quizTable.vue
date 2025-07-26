@@ -420,72 +420,75 @@ export default {
   </div>
 
   <div
-    class="modal fade show"
+    class="modal fade show modal-overlay"
     tabindex="-1"
-    style="display: block; background: rgba(0, 0, 0, 0.5)"
+    style="display: block"
     v-if="showQuizModal"
+    @click="closeQuizModal"
   >
-    <div class="modal-dialog">
-      <div class="modal-content bg-dark text-light">
-        <div class="modal-header">
-          <h5 class="modal-title">
+    <div class="modal-dialog modal-dialog-centered" @click.stop>
+      <div class="modal-content modal-content">
+        <div class="modal-header modal-header">
+          <h5 class="modal-title modal-title">
             {{ isEditQuiz ? "Edit Quiz" : "Add Quiz" }}
           </h5>
           <button
             type="button"
-            class="btn-close btn-close-white"
+            class="btn-close btn-close-white btn-close"
             @click="closeQuizModal"
           ></button>
         </div>
 
         <form @submit.prevent="submitQuizForm">
-          <div class="modal-body">
+          <div class="modal-body modal-body">
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control"
+                class="form-control form-control"
                 id="quizNameInput"
                 v-model="quizForm.quiz_name"
                 placeholder="Quiz Name"
                 required
               />
-              <label for="quizNameInput">Quiz Name</label>
+              <label for="quizNameInput" class="form-label">Quiz Name</label>
             </div>
             <div class="form-floating mb-3">
               <input
                 type="date"
-                class="form-control"
+                class="form-control form-control"
                 id="quizDateInput"
                 v-model="quizForm.date_of_quiz"
                 placeholder="Date of Quiz"
                 required
               />
-              <label for="quizDateInput">Date of Quiz</label>
+              <label for="quizDateInput" class="form-label">Date of Quiz</label>
             </div>
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control"
+                class="form-control form-control"
                 id="quizTimeInput"
                 v-model="quizForm.time_duration"
                 placeholder="Time Duration"
                 required
               />
-              <label for="quizTimeInput">Time Duration</label>
+              <label for="quizTimeInput" class="form-label"
+                >Time Duration</label
+              >
             </div>
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control"
+                class="form-control form-control"
                 id="quizRemarksInput"
                 v-model="quizForm.remarks"
                 placeholder="Remarks"
                 required
               />
-              <label for="quizRemarksInput">Remarks</label>
+              <label for="quizRemarksInput" class="form-label">Remarks</label>
             </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer modal-footer">
             <button
               type="button"
               class="btn btn-secondary"
@@ -503,37 +506,25 @@ export default {
   </div>
 
   <div
-    class="modal fade show"
+    class="modal fade show modal-overlay"
     tabindex="-1"
-    style="display: block; background: rgba(0, 0, 0, 0.5)"
+    style="display: block"
     v-if="showQuestionsModal"
+    @click="closeQuestionsModal"
   >
-    <div class="modal-dialog modal-dialog-centered modal-xl">
-      <div
-        class="modal-content bg-dark text-light"
-        style="
-          border-radius: 0.75rem;
-          box-shadow: 0 0 25px rgba(128, 90, 213, 0.4);
-        "
-      >
-        <div
-          class="modal-header"
-          style="border-bottom: 1px solid rgba(255, 255, 255, 0.1)"
-        >
-          <h5
-            class="modal-title"
-            style="font-size: 1.3rem; font-weight: 700; color: #fff"
-          >
-            Manage Questions for {{ quizForm.quiz_name }}
+    <div class="modal-dialog modal-dialog-centered modal-xl" @click.stop>
+      <div class="modal-content modal-content">
+        <div class="modal-header modal-header">
+          <h5 class="modal-title modal-title">
+            Manage Questions for {{ currentQuizName }}
           </h5>
           <button
             type="button"
-            class="btn-close btn-close-white"
+            class="btn-close btn-close-white btn-close"
             @click="closeQuestionsModal"
-            style="filter: invert(1)"
           ></button>
         </div>
-        <div class="modal-body" style="padding: 2rem 2.5rem">
+        <div class="modal-body modal-body">
           <div class="mb-4 d-flex justify-content-between align-items-center">
             <span style="font-size: 1.1rem; font-weight: 600; color: #fff"
               >Questions List</span
@@ -661,18 +652,10 @@ export default {
             </div>
           </div>
         </div>
-        <div
-          class="modal-footer"
-          style="
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            background: rgba(30, 41, 59, 0.08);
-            border-radius: 0 0 0.75rem 0.75rem;
-          "
-        >
+        <div class="modal-footer modal-footer">
           <button
             type="button"
             class="btn btn-secondary"
-            style="border-radius: 0.7rem; font-weight: 600"
             @click="closeQuestionsModal"
           >
             Close
@@ -683,84 +666,87 @@ export default {
   </div>
 
   <div
-    class="modal fade show"
+    class="modal fade show modal-overlay"
     tabindex="-1"
-    style="display: block; background: rgba(0, 0, 0, 0.5)"
+    style="display: block"
     v-if="showQuestionModal"
+    @click="closeQuestionModal"
   >
-    <div class="modal-dialog">
-      <div class="modal-content bg-dark text-light">
-        <div class="modal-header">
-          <h5 class="modal-title">
+    <div class="modal-dialog modal-dialog-centered" @click.stop>
+      <div class="modal-content modal-content">
+        <div class="modal-header modal-header">
+          <h5 class="modal-title modal-title">
             {{ isEditQuestion ? "Edit Question" : "Add Question" }}
           </h5>
           <button
             type="button"
-            class="btn-close btn-close-white"
+            class="btn-close btn-close-white btn-close"
             @click="closeQuestionModal"
           ></button>
         </div>
 
         <form @submit.prevent="submitQuestionForm">
-          <div class="modal-body">
+          <div class="modal-body modal-body">
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control"
+                class="form-control form-control"
                 id="questionStatementInput"
                 v-model="questionForm.question_statement"
                 placeholder="Question Statement"
                 required
               />
-              <label for="questionStatementInput">Question Statement</label>
+              <label for="questionStatementInput" class="form-label"
+                >Question Statement</label
+              >
             </div>
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control"
+                class="form-control form-control"
                 id="optionAInput"
                 v-model="questionForm.option_a"
                 placeholder="Option A"
                 required
               />
-              <label for="optionAInput">Option A</label>
+              <label for="optionAInput" class="form-label">Option A</label>
             </div>
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control"
+                class="form-control form-control"
                 id="optionBInput"
                 v-model="questionForm.option_b"
                 placeholder="Option B"
                 required
               />
-              <label for="optionBInput">Option B</label>
+              <label for="optionBInput" class="form-label">Option B</label>
             </div>
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control"
+                class="form-control form-control"
                 id="optionCInput"
                 v-model="questionForm.option_c"
                 placeholder="Option C"
                 required
               />
-              <label for="optionCInput">Option C</label>
+              <label for="optionCInput" class="form-label">Option C</label>
             </div>
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control"
+                class="form-control form-control"
                 id="optionDInput"
                 v-model="questionForm.option_d"
                 placeholder="Option D"
                 required
               />
-              <label for="optionDInput">Option D</label>
+              <label for="optionDInput" class="form-label">Option D</label>
             </div>
             <div class="form-floating mb-3">
               <select
-                class="form-select"
+                class="form-select form-select"
                 id="correctAnswerInput"
                 v-model="questionForm.correct_answer"
                 required
@@ -769,14 +755,17 @@ export default {
                   v-for="(opt, idx) in currentOptions"
                   :key="idx"
                   :value="(idx + 1).toString()"
+                  class="option"
                 >
                   {{ opt || `Option ${String.fromCharCode(65 + idx)}` }}
                 </option>
               </select>
-              <label for="correctAnswerInput">Correct Answer</label>
+              <label for="correctAnswerInput" class="form-label"
+                >Correct Answer</label
+              >
             </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer modal-footer">
             <button
               type="button"
               class="btn btn-secondary"
@@ -921,5 +910,107 @@ export default {
 }
 .add-quiz-btn:hover {
   background: #c7d2fe;
+}
+
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(5px);
+}
+
+.modal-content {
+  background: linear-gradient(to bottom, #020b19, #071a45, #0a1f61);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem;
+  box-shadow: 0 0 25px rgba(128, 90, 213, 0.4);
+}
+
+.modal-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1.5rem 2rem;
+}
+
+.modal-title {
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.modal-body {
+  padding: 2rem;
+}
+
+.modal-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1.5rem 2rem;
+}
+
+.form-control {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.form-control::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.form-control:focus {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+  box-shadow: 0 0 0 0.2rem rgba(124, 58, 237, 0.25);
+}
+
+.form-select {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.form-select:focus {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+  box-shadow: 0 0 0 0.2rem rgba(124, 58, 237, 0.25);
+}
+
+.form-label {
+  color: #c7d2fe !important;
+}
+
+.option {
+  background: #1e293b;
+  color: #fff;
+}
+
+.btn-close {
+  filter: invert(1);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border-radius: 0.7rem;
+  font-weight: 600;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+
+.btn-primary {
+  background: #7c3aed;
+  color: #fff;
+  border: none;
+  border-radius: 0.7rem;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: #6d28d9;
 }
 </style>

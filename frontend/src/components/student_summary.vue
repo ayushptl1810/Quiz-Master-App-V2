@@ -45,8 +45,6 @@ export default {
 </script>
 
 <template>
-  <h1 class="h2 mt-3 mb-4 pb-2">Summary</h1>
-
   <LineChart :authToken="authToken" />
   <div class="row">
     <div class="col-md-6">

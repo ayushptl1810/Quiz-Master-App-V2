@@ -34,6 +34,7 @@ export default {
         <StudentDashboard />
       </div>
       <div v-else-if="currentPage === 'summary'">
+        <h1 class="h2 mt-3 mb-4 pb-2">Summary</h1>
         <StudentSummary />
       </div>
     </div>

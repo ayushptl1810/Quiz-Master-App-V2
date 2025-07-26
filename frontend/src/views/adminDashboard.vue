@@ -39,7 +39,6 @@ export default {
           },
         });
 
-        if (!res.ok) throw new Error("Failed to fetch subject data");
         const data = await res.json();
         subjectData.value = data.subject_data || [];
       } catch (e) {
@@ -82,8 +81,39 @@ export default {
     <div class="admin-header">
       <h1 class="admin-dashboard-title">Admin Dashboard</h1>
       <div class="button-list">
-        <a href="#" @click.prevent="handleLogout" class="logout-btn">Logout</a>
-        <button class="report-btn">Download Report</button>
+        <a href="#" @click.prevent="handleLogout" class="btn logout-btn"
+          >Logout</a
+        >
+        <button class="btn report-btn">Download Report</button>
+        <a href="/manage-students" class="btn manage-students-btn"
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            stroke="currentColor"
+          >
+            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+            <g
+              id="SVGRepo_tracerCarrier"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            ></g>
+            <g id="SVGRepo_iconCarrier">
+              <g id="User / Users">
+                <path
+                  id="Vector"
+                  d="M21 19.9999C21 18.2583 19.3304 16.7767 17 16.2275M15 20C15 17.7909 12.3137 16 9 16C5.68629 16 3 17.7909 3 20M15 13C17.2091 13 19 11.2091 19 9C19 6.79086 17.2091 5 15 5M9 13C6.79086 13 5 11.2091 5 9C5 6.79086 6.79086 5 9 5C11.2091 5 13 6.79086 13 9C13 11.2091 11.2091 13 9 13Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></path>
+              </g>
+            </g></svg
+          >Manage Students</a
+        >
       </div>
     </div>
     <div class="admin-dashboard-center">
@@ -130,9 +160,7 @@ body,
   gap: 2rem;
 }
 
-.logout-btn {
-  background: #06b6d4;
-  color: #fff;
+.btn {
   border: none;
   border-radius: 0.7rem;
   padding: 0.7rem 1.5rem;
@@ -141,6 +169,11 @@ body,
   cursor: pointer;
   box-shadow: 0 2px 8px 0 rgba(30, 41, 59, 0.08);
   transition: background 0.2s, color 0.2s;
+}
+
+.logout-btn {
+  background: #06b6d4;
+  color: #fff;
 }
 .logout-btn:hover {
   background: #22d3ee;
@@ -150,18 +183,24 @@ body,
 .report-btn {
   background: #f59e0b;
   color: #fff;
-  border: none;
-  border-radius: 0.7rem;
-  padding: 0.7rem 1.5rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 8px 0 rgba(30, 41, 59, 0.08);
-  transition: background 0.2s, color 0.2s;
 }
+
 .report-btn:hover {
   background: #fbbf24;
   color: #334155;
+}
+
+.manage-students-btn {
+  background: #06b6d4;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.manage-students-btn:hover {
+  background: #22d3ee;
+  color: #2a2a2a;
 }
 
 .button-list {
