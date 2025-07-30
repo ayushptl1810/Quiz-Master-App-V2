@@ -12,7 +12,7 @@ export default {
       full_name: "",
       qualification: "",
       date_of_birth: "",
-      isLoading: false,
+      loading: false,
       showPassword: false,
       showConfirmPassword: false,
     };
@@ -32,7 +32,6 @@ export default {
 
   methods: {
     validateForm() {
-      // Check if all fields are filled
       if (
         !this.email ||
         !this.username ||
@@ -46,26 +45,22 @@ export default {
         return false;
       }
 
-      // Validate email format
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(this.email)) {
         this.toast.error("Please enter a valid email address");
         return false;
       }
 
-      // Validate password length
       if (this.password.length < 6) {
         this.toast.error("Password must be at least 6 characters long");
         return false;
       }
 
-      // Check if passwords match
       if (this.password !== this.confirm_password) {
         this.toast.error("Passwords do not match");
         return false;
       }
 
-      // Validate date of birth (must be in the past)
       const dob = new Date(this.date_of_birth);
       const today = new Date();
       if (dob >= today) {
@@ -77,15 +72,15 @@ export default {
     },
 
     async register(e) {
-      // Prevent default form submission
       e.preventDefault();
 
       if (!this.validateForm()) {
         return;
       }
-      this.isLoading = true;
+
+      this.loading = true;
       try {
-        const response = await axios.post("http://127.0.0.1:5000/register", {
+        await axios.post("http://127.0.0.1:5000/register", {
           email: this.email,
           username: this.username,
           password: this.password,
@@ -94,20 +89,14 @@ export default {
           qualification: this.qualification,
           date_of_birth: this.date_of_birth,
         });
-        console.log("Registration successful:", response.data);
+
         this.toast.success(
           "Registration successful! Redirecting to dashboard..."
         );
 
         this.switchPage();
       } catch (error) {
-        console.error(
-          "Registration failed:",
-          error.response?.data || error.message
-        );
-
         if (error.response) {
-          // Server responded with an error
           if (error.response.status === 400) {
             if (
               error.response.data.error === "Email or username already exists"
@@ -119,19 +108,14 @@ export default {
           }
         }
       } finally {
-        this.isLoading = false;
+        this.loading = false;
       }
     },
 
     handleSwitchPage(e) {
-      // Prevent form submission when clicking the switch button
       e.preventDefault();
       this.switchPage();
     },
-  },
-
-  mounted() {
-    console.log("Register component mounted");
   },
 };
 </script>
@@ -157,7 +141,7 @@ export default {
                     id="full_name"
                     placeholder="Enter your full name"
                     required
-                    :disabled="isLoading"
+                    :disabled="loading"
                   />
                   <span class="input-icon">
                     <svg
@@ -198,7 +182,7 @@ export default {
                     id="username"
                     placeholder="Choose a username"
                     required
-                    :disabled="isLoading"
+                    :disabled="loading"
                   />
                   <span class="input-icon">
                     <svg
@@ -239,7 +223,7 @@ export default {
                 id="email"
                 placeholder="Enter your email"
                 required
-                :disabled="isLoading"
+                :disabled="loading"
               />
               <span class="input-icon">
                 <svg
@@ -272,7 +256,7 @@ export default {
                     id="password"
                     placeholder="Enter your password"
                     required
-                    :disabled="isLoading"
+                    :disabled="loading"
                   />
                   <span class="input-icon">
                     <svg
@@ -370,7 +354,7 @@ export default {
                     id="confirm_password"
                     placeholder="Confirm your password"
                     required
-                    :disabled="isLoading"
+                    :disabled="loading"
                   />
                   <span class="input-icon">
                     <svg
@@ -470,7 +454,7 @@ export default {
                     id="qualification"
                     placeholder="Enter your qualification"
                     required
-                    :disabled="isLoading"
+                    :disabled="loading"
                   />
                   <span class="input-icon">
                     <svg
@@ -547,7 +531,7 @@ export default {
                     type="date"
                     id="date_of_birth"
                     required
-                    :disabled="isLoading"
+                    :disabled="loading"
                   />
                   <span class="input-icon">
                     <svg
@@ -606,20 +590,20 @@ export default {
               <button
                 class="btn btn-primary mt-3"
                 @click="register"
-                :disabled="isLoading"
+                :disabled="loading"
               >
                 <span
-                  v-if="isLoading"
+                  v-if="loading"
                   class="spinner-border spinner-border-sm me-2"
                   role="status"
                   aria-hidden="true"
                 ></span>
-                {{ isLoading ? "Creating Account..." : "Create Account" }}
+                {{ loading ? "Creating Account..." : "Create Account" }}
               </button>
               <button
                 class="btn btn-primary mt-3"
                 @click="handleSwitchPage"
-                :disabled="isLoading"
+                :disabled="loading"
               >
                 Go to Login
               </button>
@@ -647,7 +631,7 @@ export default {
 
 p,
 .form-label {
-  color: #cfcfcf;
+  color: #c7d2fe;
 }
 
 .form-control {
@@ -660,6 +644,15 @@ p,
   color: white;
   padding: 1rem;
   border-radius: 0.75rem;
+}
+
+.form-control:focus {
+  background: linear-gradient(
+    to bottom,
+    rgba(7, 0, 55, 0.8),
+    rgba(11, 0, 80, 0.8)
+  );
+  border: 1px solid white;
 }
 
 input::placeholder {

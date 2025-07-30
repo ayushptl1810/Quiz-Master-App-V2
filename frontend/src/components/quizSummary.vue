@@ -2,6 +2,8 @@
 import { ref, onMounted } from "vue";
 import BarChartUser from "../charts/BarChartUser.vue";
 import PieChart from "../charts/PieChart.vue";
+import axios from "axios";
+import { useToast } from "vue-toastification";
 
 export default {
   name: "QuizSummary",
@@ -9,62 +11,53 @@ export default {
     BarChartUser,
     PieChart,
   },
+
   props: {
     quizId: {
       type: String,
       required: true,
     },
   },
+
   setup(props) {
-    const authToken = ref(localStorage.getItem("token") || "");
     const quizData = ref([]);
     const loading = ref(true);
-    const error = ref(null);
+    const toast = useToast();
 
     const fetchQuizData = async () => {
       try {
         loading.value = true;
-        error.value = null;
+        const token = localStorage.getItem("token");
 
-        const response = await fetch(
+        const { data } = await axios.get(
           `http://127.0.0.1:5000/quiz-summary/${props.quizId}`,
           {
             headers: {
-              Authorization: `Bearer ${authToken.value}`,
+              Authorization: `Bearer ${token}`,
             },
           }
         );
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch quiz summary data");
-        }
-
-        const data = await response.json();
         quizData.value = data.quiz_summary_data;
-        console.log("Quiz data received:", quizData.value);
       } catch (err) {
-        error.value = err.message;
-        console.error("Error fetching quiz data:", err);
+        toast.error("Failed to fetch quiz data");
       } finally {
         loading.value = false;
       }
+    };
+
+    const answerNumberToLetter = (num) => {
+      if (num === 0) return "";
+      return ["A", "B", "C", "D"][num - 1] || "";
     };
 
     onMounted(() => {
       fetchQuizData();
     });
 
-    // Helper to map answer number to letter
-    const answerNumberToLetter = (num) => {
-      if (num === 0) return ""; // Show nothing for skipped
-      return ["A", "B", "C", "D"][num - 1] || "";
-    };
-
     return {
-      authToken,
       quizData,
       loading,
-      error,
       fetchQuizData,
       answerNumberToLetter,
     };
@@ -73,54 +66,48 @@ export default {
 </script>
 
 <template>
-  <div class="quiz-summary-flex">
-    <div class="quiz-summary-content">
-      <button class="back-dashboard-btn" @click="$router.push('/dashboard')">
+  <div class="quiz-summary-content">
+    <div class="quiz-summary-header">
+      <h1 class="quiz-summary-title">Quiz Summary</h1>
+      <button class="back-btn" @click="$router.push('/dashboard')">
         ← Back to Dashboard
       </button>
-      <h1 class="quiz-summary-title">Quiz Summary</h1>
+    </div>
+    <div v-if="loading" class="loading">Loading quiz data...</div>
+    <div v-else-if="quizData.length === 0" class="no-data">
+      No quiz data available
+    </div>
 
-      <div v-if="loading" class="loading">Loading quiz data...</div>
-      <div v-else-if="error" class="error">{{ error }}</div>
-      <div v-else-if="quizData.length === 0" class="no-data">
-        No quiz data available
-      </div>
+    <div v-else class="charts-container">
+      <BarChartUser :quizData="quizData" />
+      <PieChart :quizData="quizData" />
+    </div>
 
-      <div v-else class="charts-container">
-        <div class="chart-wrapper">
-          <BarChartUser :quizData="quizData" />
-        </div>
-        <div class="chart-wrapper">
-          <PieChart :quizData="quizData" />
-        </div>
-      </div>
-
-      <div class="quiz-questions-container">
-        <h2 class="quiz-questions-title">Quiz Questions</h2>
-        <div class="quiz-questions-list">
-          <div
-            class="quiz-question"
-            v-for="question in quizData"
-            :key="question.id"
-            :class="{
-              'question-correct': question.is_correct === true,
-              'question-incorrect': question.is_correct === false,
-              'question-skipped': question.is_correct === null,
-            }"
-          >
-            <h3 class="quiz-question-title">
-              {{ question.question_statement }}
-            </h3>
-            <div class="quiz-question-answers">
-              <p>
-                <span class="quiz-question-answer-label">Correct Answer:</span>
-                {{ question.correct_answer }}
-              </p>
-              <p>
-                <span class="quiz-question-answer-label">Your Answer:</span>
-                {{ answerNumberToLetter(question.user_answer) }}
-              </p>
-            </div>
+    <div class="quiz-questions-container">
+      <h2 class="quiz-questions-title">Quiz Questions</h2>
+      <div class="quiz-questions-list">
+        <div
+          class="quiz-question"
+          v-for="question in quizData"
+          :key="question.id"
+          :class="{
+            'question-correct': question.is_correct === true,
+            'question-incorrect': question.is_correct === false,
+            'question-skipped': question.is_correct === null,
+          }"
+        >
+          <h3 class="quiz-question-title">
+            {{ question.question_statement }}
+          </h3>
+          <div class="quiz-question-answers">
+            <p>
+              <span class="quiz-question-answer-label">Correct Answer:</span>
+              {{ question.correct_answer }}
+            </p>
+            <p>
+              <span class="quiz-question-answer-label">Your Answer:</span>
+              {{ answerNumberToLetter(question.user_answer) }}
+            </p>
           </div>
         </div>
       </div>
@@ -129,16 +116,9 @@ export default {
 </template>
 
 <style scoped>
-.quiz-summary-flex {
-  display: flex;
-  flex-direction: column;
+.quiz-summary-content {
   min-height: 100vh;
   overflow-y: auto;
-  background: linear-gradient(to bottom, #0e2a5c, #123b7a);
-}
-
-.quiz-summary-content {
-  flex: 1;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -147,22 +127,25 @@ export default {
   padding: 2rem 1rem 4rem 1rem;
 }
 
-.back-dashboard-btn {
-  align-self: flex-start;
-  margin-bottom: 1.5rem;
-  background: #f3f4f6;
-  color: #334155;
+.quiz-summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.back-btn {
+  background: #e0e7ff;
+  color: #2563eb;
   border: none;
   border-radius: 0.7rem;
   padding: 0.7rem 1.5rem;
-  font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 8px 0 rgba(30, 41, 59, 0.08);
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s;
 }
-.back-dashboard-btn:hover {
-  background: #939aa1;
+
+.back-btn:hover {
+  background: #c7d2fe;
 }
 
 .quiz-summary-title {
@@ -170,21 +153,12 @@ export default {
   font-size: 2.5rem;
   font-weight: 700;
   color: #ffffff;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .charts-container {
   display: flex;
   gap: 2rem;
   justify-content: center;
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-
-.chart-wrapper {
-  flex: 1;
-  min-width: 400px;
-  max-width: 600px;
 }
 
 .quiz-questions-container {
@@ -204,7 +178,7 @@ export default {
   flex-direction: column;
   gap: 1.2rem;
   max-width: 900px;
-  margin: 0 auto;
+  margin: auto;
 }
 
 .quiz-question {
@@ -212,30 +186,28 @@ export default {
   border-radius: 1rem;
   background: #1e293b;
   color: #fff;
-  box-shadow: 0 2px 8px 0 rgba(30, 41, 59, 0.08);
-  transition: background 0.2s;
 }
 
 .question-correct {
-  background: #e6faed !important;
-  color: #15803d !important;
+  background: #e6faed;
+  color: #15803d;
   border: 1.5px solid #22c55e;
 }
 
 .question-incorrect {
-  background: #fee2e2 !important;
-  color: #b91c1c !important;
+  background: #fee2e2;
+  color: #b91c1c;
   border: 1.5px solid #ef4444;
 }
 
 .question-skipped {
-  background: #fef9c3 !important;
-  color: #b45309 !important;
+  background: #fef9c3;
+  color: #b45309;
   border: 1.5px solid #fde68a;
 }
 
 .quiz-question-title {
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   font-weight: 500;
   margin: 0;
 }

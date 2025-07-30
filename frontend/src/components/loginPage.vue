@@ -7,7 +7,7 @@ export default {
     return {
       email: "",
       password: "",
-      isLoading: false,
+      loading: false,
       showPassword: false,
     };
   },
@@ -26,18 +26,16 @@ export default {
 
   methods: {
     async login(e) {
-      // Prevent default form submission
       e.preventDefault();
 
-      // Validate inputs
       if (!this.email || !this.password) {
         this.toast.error("Please enter both email and password");
         return;
       }
 
-      this.isLoading = true;
+      this.loading = true;
       try {
-        const response = await axios.post(
+        const { data } = await axios.post(
           "http://127.0.0.1:5000/login",
           {
             email: this.email,
@@ -49,15 +47,13 @@ export default {
             },
           }
         );
-        console.log("Login successful:", response.data);
-        localStorage.setItem("token", response.data.token);
 
+        localStorage.setItem("token", data.token);
         this.toast.success("Login successful! Redirecting...");
-
         this.$router.push("/dashboard");
       } catch (error) {
         try {
-          const response = await axios.post(
+          const { data } = await axios.post(
             "http://127.0.0.1:5000/admin-login",
             {
               email: this.email,
@@ -69,32 +65,22 @@ export default {
               },
             }
           );
-          console.log("Admin login successful:", response.data);
-          localStorage.setItem("token", response.data.token);
 
+          localStorage.setItem("token", data.token);
           this.toast.success("Admin login successful! Redirecting...");
           this.$router.push("/admin-dashboard");
         } catch (error) {
-          console.error(
-            "Admin login failed:",
-            error.response?.data || error.message
-          );
           this.toast.error("Invalid email or password");
         }
       } finally {
-        this.isLoading = false;
+        this.loading = false;
       }
     },
 
     handleSwitchPage(e) {
-      // Prevent form submission when clicking the switch button
       e.preventDefault();
       this.switchPage();
     },
-  },
-
-  mounted() {
-    console.log("Component is mounted, DOM is ready");
   },
 };
 </script>
@@ -121,7 +107,7 @@ export default {
                 type="email"
                 id="email"
                 placeholder="Enter your email"
-                :disabled="isLoading"
+                :disabled="loading"
               />
               <span class="input-icon">
                 <svg
@@ -151,7 +137,7 @@ export default {
                 :type="showPassword ? 'text' : 'password'"
                 id="password"
                 placeholder="Enter your password"
-                :disabled="isLoading"
+                :disabled="loading"
               />
               <span class="input-icon">
                 <svg
@@ -240,20 +226,20 @@ export default {
               <button
                 class="btn btn-primary mt-3"
                 @click="login"
-                :disabled="isLoading"
+                :disabled="loading"
               >
                 <span
-                  v-if="isLoading"
+                  v-if="loading"
                   class="spinner-border spinner-border-sm me-2"
                   role="status"
                   aria-hidden="true"
                 ></span>
-                {{ isLoading ? "Logging in..." : "Login" }}
+                {{ loading ? "Logging in..." : "Login" }}
               </button>
               <button
                 class="btn btn-primary mt-3"
                 @click="handleSwitchPage"
-                :disabled="isLoading"
+                :disabled="loading"
               >
                 Go to Register
               </button>
@@ -277,7 +263,7 @@ export default {
 
 p,
 .form-label {
-  color: #cfcfcf;
+  color: #c7d2fe;
 }
 
 .form-control {
@@ -292,8 +278,17 @@ p,
   border-radius: 0.75rem;
 }
 
+.form-control:focus {
+  background: linear-gradient(
+    to bottom,
+    rgba(7, 0, 55, 0.8),
+    rgba(11, 0, 80, 0.8)
+  );
+  border: 1px solid white;
+}
+
 input::placeholder {
-  color: #888888;
+  color: #c7d2fe;
 }
 
 input:focus {
@@ -316,7 +311,6 @@ input:focus {
   top: 50%;
   left: 0.75rem;
   transform: translateY(-50%);
-  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -336,6 +330,14 @@ input:focus {
   color: white;
 }
 
+.input-icon.password-toggle {
+  left: auto;
+  right: 0.75rem;
+  cursor: pointer;
+  z-index: 10;
+  pointer-events: auto;
+}
+
 @keyframes focus-animation {
   from {
     box-shadow: none;
@@ -343,13 +345,5 @@ input:focus {
   to {
     box-shadow: 0 0 5px 2px #a3c9f1, 0 0 10px 4px #6b9de8;
   }
-}
-
-.input-icon.password-toggle {
-  left: auto;
-  right: 0.75rem;
-  cursor: pointer;
-  z-index: 10;
-  pointer-events: auto;
 }
 </style>

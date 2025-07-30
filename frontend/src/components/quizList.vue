@@ -1,5 +1,6 @@
 <script>
 import axios from "axios";
+import { useToast } from "vue-toastification";
 
 export default {
   name: "quizList",
@@ -21,6 +22,7 @@ export default {
       flippedCards: new Set(),
       activeFilters: null,
       searchQuery: "",
+      toast: useToast(),
     };
   },
 
@@ -28,22 +30,22 @@ export default {
     totalPages() {
       return Math.ceil(this.filteredQuizzes.length / this.itemsPerPage);
     },
+
     paginatedQuizzes() {
       const start = (this.currentPage - 1) * this.itemsPerPage;
       const end = start + this.itemsPerPage;
       return this.filteredQuizzes.slice(start, end);
     },
+
     pageNumbers() {
       const pages = [];
       const maxVisiblePages = 5;
 
       if (this.totalPages <= maxVisiblePages) {
-        // Show all pages if total is 5 or less
         for (let i = 1; i <= this.totalPages; i++) {
           pages.push(i);
         }
       } else {
-        // Show first 3, current page, and last 2
         if (this.currentPage <= 3) {
           for (let i = 1; i <= 4; i++) {
             pages.push(i);
@@ -62,11 +64,11 @@ export default {
           for (let i = this.currentPage - 1; i <= this.currentPage + 1; i++) {
             pages.push(i);
           }
+
           pages.push("...");
           pages.push(this.totalPages);
         }
       }
-
       return pages;
     },
   },
@@ -77,7 +79,7 @@ export default {
       try {
         const token = localStorage.getItem("token");
         if (this.isCompleted) {
-          const response = await axios.get(
+          const { data } = await axios.get(
             "http://127.0.0.1:5000/completed-quizzes",
             {
               headers: {
@@ -85,7 +87,8 @@ export default {
               },
             }
           );
-          this.quizzes = response.data.completed_quizzes.map((quiz) => ({
+
+          this.quizzes = data.completed_quizzes.map((quiz) => ({
             id: quiz.id,
             subjectName: quiz.subject,
             chapterName: quiz.chapter,
@@ -97,12 +100,13 @@ export default {
             remarks: quiz.remarks,
           }));
         } else {
-          const response = await axios.get("http://127.0.0.1:5000/quiz-data", {
+          const { data } = await axios.get("http://127.0.0.1:5000/quiz-data", {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           });
-          this.quizzes = response.data.quizzes.map((quiz) => ({
+
+          this.quizzes = data.quizzes.map((quiz) => ({
             id: quiz.id,
             subjectName: quiz.subject_name,
             chapterName: quiz.chapter_name,
@@ -113,41 +117,47 @@ export default {
             originalDate: new Date(quiz.date_of_quiz),
           }));
         }
+
         this.filteredQuizzes = [...this.quizzes];
       } catch (err) {
-        this.error = "Failed to fetch quizzes";
-        console.error("Error fetching quizzes:", err);
+        this.toast.error("Failed to fetch quizzes");
       } finally {
         this.loading = false;
       }
     },
+
     applyFilters(filters) {
       this.activeFilters = filters;
       this.applyAllFilters();
     },
+
     resetFilters() {
       this.activeFilters = null;
       this.searchQuery = "";
       this.applyAllFilters();
     },
+
     goToPage(page) {
       if (page !== "..." && page >= 1 && page <= this.totalPages) {
         this.currentPage = page;
         this.flippedCards.clear();
       }
     },
+
     nextPage() {
       if (this.currentPage < this.totalPages) {
         this.currentPage++;
         this.flippedCards.clear();
       }
     },
+
     prevPage() {
       if (this.currentPage > 1) {
         this.currentPage--;
         this.flippedCards.clear();
       }
     },
+
     toggleFlip(quizIndex) {
       if (this.flippedCards.has(quizIndex)) {
         this.flippedCards.delete(quizIndex);
@@ -155,22 +165,23 @@ export default {
         this.flippedCards.add(quizIndex);
       }
     },
+
     applySearch(query) {
       this.searchQuery = query;
       this.currentPage = 1;
       this.flippedCards.clear();
       this.applyAllFilters();
     },
+
     clearSearch() {
       this.searchQuery = "";
       this.currentPage = 1;
       this.flippedCards.clear();
       this.applyAllFilters();
     },
+
     applyAllFilters() {
       let filtered = [...this.quizzes];
-
-      // Apply search filter
       if (this.searchQuery.trim()) {
         const query = this.searchQuery.toLowerCase().trim();
         filtered = filtered.filter(
@@ -180,7 +191,6 @@ export default {
         );
       }
 
-      // Apply other filters if they exist
       if (this.activeFilters) {
         filtered = filtered.filter((quiz) => {
           if (
@@ -189,6 +199,7 @@ export default {
           ) {
             return false;
           }
+
           if (
             this.activeFilters.questionCount.max !== null &&
             quiz.questionCount > this.activeFilters.questionCount.max
@@ -202,6 +213,7 @@ export default {
           ) {
             return false;
           }
+
           if (
             this.activeFilters.duration.max !== null &&
             quiz.duration > this.activeFilters.duration.max
@@ -215,26 +227,28 @@ export default {
               return false;
             }
           }
+
           if (this.activeFilters.dateRange.end) {
             const endDate = new Date(this.activeFilters.dateRange.end);
             if (quiz.originalDate > endDate) {
               return false;
             }
           }
-
           return true;
         });
       }
-
       this.filteredQuizzes = filtered;
     },
+
     startQuiz(quizId) {
       this.$router.push(`/quiz/${quizId}`);
     },
+
     reviewQuiz(quizId) {
       this.$router.push(`/quiz-summary/${quizId}`);
     },
   },
+
   mounted() {
     this.fetchQuizzes();
   },
@@ -257,7 +271,6 @@ export default {
         @click="toggleFlip(index)"
       >
         <div class="quiz-card-inner">
-          <!-- Front side -->
           <div class="quiz-card-front">
             <h2>{{ quiz.subjectName }} - {{ quiz.chapterName }}</h2>
             <div v-if="!isCompleted" class="quiz-details">
@@ -284,7 +297,6 @@ export default {
             </div>
           </div>
 
-          <!-- Back side -->
           <div class="quiz-card-back">
             <h2>{{ quiz.subjectName }} - {{ quiz.chapterName }}</h2>
             <div class="quiz-details">
@@ -349,7 +361,7 @@ export default {
             class="page-btn"
             :class="{
               active: page === currentPage,
-              ellipsis: page === '...',
+              dots: page === '...',
             }"
             :disabled="page === '...'"
           >
@@ -382,7 +394,6 @@ export default {
         </button>
       </div>
 
-      <!-- Page Info -->
       <div class="page-info">
         Showing {{ (currentPage - 1) * itemsPerPage + 1 }} to
         {{ Math.min(currentPage * itemsPerPage, quizzes.length) }} of
@@ -405,6 +416,11 @@ export default {
   perspective: 1000px;
   cursor: pointer;
   height: 200px;
+
+  h2 {
+    font-size: 1.25rem;
+    color: #fff;
+  }
 }
 
 .quiz-card-inner {
@@ -426,14 +442,12 @@ export default {
   width: 100%;
   height: 100%;
   backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   background: linear-gradient(
     to bottom,
     rgba(7, 0, 55, 0.8),
     rgba(11, 0, 80, 0.8)
   );
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   padding: 1.5rem;
   color: white;
 }
@@ -451,30 +465,9 @@ export default {
   gap: 0.5px;
 }
 
-.quiz-item h2 {
-  font-size: 1.25rem;
-  color: #fff;
-}
-
 .quiz-details p {
   margin: 0.5rem 0;
-  font-size: 0.9rem;
-  color: #ccc;
-}
-
-.loading,
-.error,
-.no-quizzes {
-  text-align: center;
-  padding: 2rem;
-  color: white;
-}
-
-.error {
-  color: #ff6b6b;
-}
-
-.no-quizzes {
+  font-size: 1rem;
   color: #ccc;
 }
 
@@ -545,42 +538,26 @@ export default {
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: center;
+
+  &.active {
+    background: #020202;
+    border-color: #020202;
+  }
+
+  &.dots {
+    cursor: default;
+    background: transparent;
+    border: none;
+  }
 }
 
-.page-btn:hover:not(.ellipsis) {
+.page-btn:hover:not(.dots) {
   background: rgba(255, 255, 255, 0.2);
-}
-
-.page-btn.active {
-  background: #020202;
-  border-color: #020202;
-}
-
-.page-btn.ellipsis {
-  cursor: default;
-  background: transparent;
-  border: none;
 }
 
 .page-info {
   text-align: center;
   color: #ccc;
-  font-size: 0.9rem;
   margin-bottom: 1rem;
-}
-
-@media (max-width: 768px) {
-  .pagination {
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .page-numbers {
-    order: 2;
-  }
-
-  .pagination-btn {
-    order: 1;
-  }
 }
 </style>

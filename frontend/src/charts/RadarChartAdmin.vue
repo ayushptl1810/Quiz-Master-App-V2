@@ -1,6 +1,7 @@
 <script>
 import { ref, watch, nextTick, onUnmounted } from "vue";
 import Chart from "chart.js/auto";
+import { useToast } from "vue-toastification";
 
 export default {
   name: "RadarChartAdmin",
@@ -13,11 +14,23 @@ export default {
   setup(props) {
     const chartCanvas = ref(null);
     const chart = ref(null);
+    const toast = useToast();
 
     const createChart = async () => {
-      if (!chartCanvas.value) return;
-      if (!props.subjectData || props.subjectData.length === 0) return;
-      if (chart.value) chart.value.destroy();
+      if (!chartCanvas.value) {
+        toast.error("Canvas not ready, waiting...");
+        return;
+      }
+
+      if (!props.subjectData || props.subjectData.length === 0) {
+        toast.error("No data available");
+        return;
+      }
+
+      if (chart.value) {
+        chart.value.destroy();
+      }
+
       await nextTick();
       const ctx = chartCanvas.value.getContext("2d");
       const radarAxes = [
@@ -25,6 +38,7 @@ export default {
         "Avg Time Taken (s)",
         "Quiz Attempts",
       ];
+
       const radarData = {
         labels: radarAxes,
         datasets: props.subjectData.map((s, i) => ({
@@ -45,6 +59,7 @@ export default {
           pointHoverRadius: 6,
         })),
       };
+
       try {
         chart.value = new Chart(ctx, {
           type: "radar",
@@ -112,7 +127,7 @@ export default {
           },
         });
       } catch (error) {
-        console.error("Error creating radar chart:", error);
+        toast.error("Error creating radar chart");
       }
     };
 
@@ -134,13 +149,14 @@ export default {
 
     return {
       chartCanvas,
+      toast,
     };
   },
 };
 </script>
 
 <template>
-  <div class="chart-container">
+  <div class="chart-container admin-chart">
     <div class="chart-section">
       <div
         v-if="!subjectData || subjectData.length === 0"
@@ -148,36 +164,13 @@ export default {
       >
         No subject data available
       </div>
-      <canvas v-else ref="chartCanvas" class="radar-chart"></canvas>
+      <canvas v-else ref="chartCanvas" class="chart"></canvas>
     </div>
   </div>
 </template>
 
-<style scoped>
-.chart-container {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  position: relative;
-}
-
-.chart-section {
-  height: 400px;
-  position: relative;
-}
-
-.chart-no-data {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #9ca3af;
-  font-size: 1.1rem;
-}
-
-.radar-chart {
-  width: 100% !important;
-  height: 100% !important;
+<style>
+.admin-chart {
+  margin-top: 0;
 }
 </style>

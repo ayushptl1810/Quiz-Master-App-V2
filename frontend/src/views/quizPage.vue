@@ -1,15 +1,16 @@
 <script>
+import { computed } from "vue";
+import { useRoute } from "vue-router";
 import quizComponent from "../components/quizComponent.vue";
 
 export default {
   name: "quizPage",
-  components: {
-    quizComponent,
-  },
-  computed: {
-    quizId() {
-      return this.$route.params.quizId;
-    },
+  components: { quizComponent },
+
+  setup() {
+    const route = useRoute();
+    const quizId = computed(() => route.params.quizId);
+    return { quizId };
   },
 };
 </script>

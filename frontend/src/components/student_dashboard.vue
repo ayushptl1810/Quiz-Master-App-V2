@@ -39,6 +39,7 @@ export default {
             ? parseInt(filters.value.questionCount.max)
             : null,
         },
+
         duration: {
           min: filters.value.duration.min
             ? parseInt(filters.value.duration.min)
@@ -47,20 +48,20 @@ export default {
             ? parseInt(filters.value.duration.max)
             : null,
         },
+
         dateRange: {
           start: filters.value.dateRange.start || null,
           end: filters.value.dateRange.end || null,
         },
       };
 
-      // Apply filters to both quiz components
       if (assignedQuizRef.value) {
         assignedQuizRef.value.applyFilters(filterData);
       }
+
       if (completedQuizRef.value) {
         completedQuizRef.value.applyFilters(filterData);
       }
-
       showFilters.value = false;
     };
 
@@ -71,20 +72,20 @@ export default {
         dateRange: { start: "", end: "" },
       };
 
-      // Reset filters in both quiz components
       if (assignedQuizRef.value) {
         assignedQuizRef.value.resetFilters();
       }
+
       if (completedQuizRef.value) {
         completedQuizRef.value.resetFilters();
       }
     };
 
     const handleSearch = () => {
-      // Apply search to both quiz components
       if (assignedQuizRef.value) {
         assignedQuizRef.value.applySearch(searchQuery.value);
       }
+
       if (completedQuizRef.value) {
         completedQuizRef.value.applySearch(searchQuery.value);
       }
@@ -92,10 +93,10 @@ export default {
 
     const clearSearch = () => {
       searchQuery.value = "";
-      // Clear search in both quiz components
       if (assignedQuizRef.value) {
         assignedQuizRef.value.clearSearch();
       }
+
       if (completedQuizRef.value) {
         completedQuizRef.value.clearSearch();
       }
@@ -372,6 +373,47 @@ export default {
   gap: 1rem;
 }
 
+.filter-container {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.filter-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1000;
+  background: #071a45;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem;
+  padding: 1rem 0.5rem;
+  margin-top: 0.5rem;
+  min-width: 220px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.5rem;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filter-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.filter-btn.active {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
 .input-icon-wrapper {
   position: relative;
   width: 100%;
@@ -391,8 +433,8 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .input-icon {
   position: absolute;
-  top: 1.85rem;
-  left: 0.75rem;
+  top: 2rem;
+  left: 1rem;
   transform: translateY(-50%);
   pointer-events: none;
   display: flex;
@@ -413,40 +455,13 @@ input[type="number"]::-webkit-outer-spin-button {
   border-radius: 0.75rem;
 }
 
-.filter-container {
-  position: relative;
-  margin-bottom: 1rem;
-}
-
-.filter-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1rem;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0.5rem;
-  color: white;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.filter-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.filter-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 1000;
-  background: #071a45;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.5rem;
-  padding: 1rem;
-  margin-top: 0.5rem;
-  min-width: 300px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+.form-control:focus {
+  background: linear-gradient(
+    to bottom,
+    rgba(7, 0, 55, 0.8),
+    rgba(11, 0, 80, 0.8)
+  );
+  border: 1px solid white;
 }
 
 .filter-section {
@@ -505,11 +520,6 @@ input[type="number"]::-webkit-outer-spin-button {
 
 input::placeholder {
   color: #888;
-}
-
-.date-inputs .input-icon-wrapper {
-  flex: 1;
-  position: relative;
 }
 
 .date-inputs input {

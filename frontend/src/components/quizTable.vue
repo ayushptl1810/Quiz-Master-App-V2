@@ -67,6 +67,7 @@ export default {
     closeQuestionsModal() {
       this.showQuestionsModal = false;
     },
+
     handleAddQuestion() {
       this.isEditQuestion = false;
       this.questionForm = {
@@ -80,9 +81,9 @@ export default {
       this.currentOptions = ["", "", "", ""];
       this.showQuestionModal = true;
     },
+
     handleEditQuestion(question) {
       this.isEditQuestion = true;
-
       this.currentOptions = [
         question.option_a,
         question.option_b,
@@ -129,7 +130,7 @@ export default {
       if (confirm(`Delete question: ${question.question_statement}?`)) {
         try {
           const token = localStorage.getItem("token");
-          const response = await axios.delete(
+          await axios.delete(
             `http://127.0.0.1:5000/delete-question/${question.question_id}`,
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -147,7 +148,7 @@ export default {
       if (confirm(`Are you sure you want to delete quiz: ${quiz.quiz_name}?`)) {
         try {
           const token = localStorage.getItem("token");
-          const response = await axios.delete(
+          await axios.delete(
             `http://127.0.0.1:5000/delete-quiz/${encodeURIComponent(
               quiz.quiz_name
             )}`,
@@ -157,14 +158,9 @@ export default {
               },
             }
           );
-          if (response.status === 200) {
-            this.toast.success("Quiz deleted successfully");
-            this.fetchQuizList();
-          } else {
-            this.toast.error("Failed to delete quiz");
-          }
+          this.toast.success("Quiz deleted successfully");
+          this.fetchQuizList();
         } catch (error) {
-          console.error("Error deleting quiz:", error);
           this.toast.error("Failed to delete quiz");
         }
       }
@@ -172,7 +168,6 @@ export default {
 
     async submitQuestionForm() {
       const token = localStorage.getItem("token");
-
       const correctAnswerMap = { 1: "A", 2: "B", 3: "C", 4: "D" };
       const correctAnswerLetter =
         correctAnswerMap[this.questionForm.correct_answer];
@@ -205,6 +200,7 @@ export default {
           });
           this.toast.success("Question added successfully");
         }
+
         this.showQuestionModal = false;
         this.fetchQuestionsList(this.currentQuizName);
       } catch (error) {
@@ -215,22 +211,19 @@ export default {
     async fetchQuestionsList(quizName) {
       try {
         const token = localStorage.getItem("token");
-        const response = await fetch(
+        const { data } = await axios.get(
           `http://127.0.0.1:5000/fetch_questions/${encodeURIComponent(
             quizName
           )}`,
           {
-            method: "GET",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
           }
         );
-        const data = await response.json();
         this.questions = data.questions;
       } catch (error) {
-        console.error("Error fetching questions:", error);
         this.toast.error("Failed to fetch questions");
       }
     },
@@ -283,24 +276,18 @@ export default {
       if (!token) {
         router.push("/");
       }
-
-      const response = await fetch(
+      const { data } = await axios.get(
         `http://127.0.0.1:5000/quiz-management/${encodeURIComponent(
           this.chapterName
         )}`,
         {
-          method: "GET",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
         }
       );
-
-      if (!response.ok) throw new Error("Failed to fetch quiz list");
-      const data = await response.json();
       this.quizList = data.quiz_list;
-      console.log(this.quizList);
     },
   },
 
@@ -311,15 +298,15 @@ export default {
 </script>
 
 <template>
-  <div class="quiz-table-container">
-    <div class="quiz-table-header">
-      <h3 v-if="quizList.length > 0" class="quiz-table-title">
+  <div class="table-container">
+    <div class="table-header">
+      <h3 v-if="quizList.length > 0" class="table-title">
         {{ quizList[0].subject_name }} - {{ chapterName }}
       </h3>
-      <h3 v-else class="quiz-table-title">
+      <h3 v-else class="table-title">
         {{ chapterName }}
       </h3>
-      <button class="add-quiz-btn" @click.stop="showQuizModal = true">
+      <button class="add-btn" @click.stop="showQuizModal = true">
         <svg
           width="18"
           height="18"
@@ -427,24 +414,24 @@ export default {
     @click="closeQuizModal"
   >
     <div class="modal-dialog modal-dialog-centered" @click.stop>
-      <div class="modal-content modal-content">
-        <div class="modal-header modal-header">
-          <h5 class="modal-title modal-title">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
             {{ isEditQuiz ? "Edit Quiz" : "Add Quiz" }}
           </h5>
           <button
             type="button"
-            class="btn-close btn-close-white btn-close"
+            class="btn-close btn-close"
             @click="closeQuizModal"
           ></button>
         </div>
 
         <form @submit.prevent="submitQuizForm">
-          <div class="modal-body modal-body">
+          <div class="modal-body">
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control form-control"
+                class="form-control"
                 id="quizNameInput"
                 v-model="quizForm.quiz_name"
                 placeholder="Quiz Name"
@@ -455,7 +442,7 @@ export default {
             <div class="form-floating mb-3">
               <input
                 type="date"
-                class="form-control form-control"
+                class="form-control"
                 id="quizDateInput"
                 v-model="quizForm.date_of_quiz"
                 placeholder="Date of Quiz"
@@ -466,7 +453,7 @@ export default {
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control form-control"
+                class="form-control"
                 id="quizTimeInput"
                 v-model="quizForm.time_duration"
                 placeholder="Time Duration"
@@ -479,7 +466,7 @@ export default {
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control form-control"
+                class="form-control"
                 id="quizRemarksInput"
                 v-model="quizForm.remarks"
                 placeholder="Remarks"
@@ -488,7 +475,7 @@ export default {
               <label for="quizRemarksInput" class="form-label">Remarks</label>
             </div>
           </div>
-          <div class="modal-footer modal-footer">
+          <div class="modal-footer">
             <button
               type="button"
               class="btn btn-secondary"
@@ -513,18 +500,18 @@ export default {
     @click="closeQuestionsModal"
   >
     <div class="modal-dialog modal-dialog-centered modal-xl" @click.stop>
-      <div class="modal-content modal-content">
-        <div class="modal-header modal-header">
-          <h5 class="modal-title modal-title">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
             Manage Questions for {{ currentQuizName }}
           </h5>
           <button
             type="button"
-            class="btn-close btn-close-white btn-close"
+            class="btn-close btn-close"
             @click="closeQuestionsModal"
           ></button>
         </div>
-        <div class="modal-body modal-body">
+        <div class="modal-body">
           <div class="mb-4 d-flex justify-content-between align-items-center">
             <span style="font-size: 1.1rem; font-weight: 600; color: #fff"
               >Questions List</span
@@ -652,7 +639,7 @@ export default {
             </div>
           </div>
         </div>
-        <div class="modal-footer modal-footer">
+        <div class="modal-footer">
           <button
             type="button"
             class="btn btn-secondary"
@@ -673,24 +660,24 @@ export default {
     @click="closeQuestionModal"
   >
     <div class="modal-dialog modal-dialog-centered" @click.stop>
-      <div class="modal-content modal-content">
-        <div class="modal-header modal-header">
-          <h5 class="modal-title modal-title">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
             {{ isEditQuestion ? "Edit Question" : "Add Question" }}
           </h5>
           <button
             type="button"
-            class="btn-close btn-close-white btn-close"
+            class="btn-close btn-close"
             @click="closeQuestionModal"
           ></button>
         </div>
 
         <form @submit.prevent="submitQuestionForm">
-          <div class="modal-body modal-body">
+          <div class="modal-body">
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control form-control"
+                class="form-control"
                 id="questionStatementInput"
                 v-model="questionForm.question_statement"
                 placeholder="Question Statement"
@@ -703,7 +690,7 @@ export default {
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control form-control"
+                class="form-control"
                 id="optionAInput"
                 v-model="questionForm.option_a"
                 placeholder="Option A"
@@ -714,7 +701,7 @@ export default {
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control form-control"
+                class="form-control"
                 id="optionBInput"
                 v-model="questionForm.option_b"
                 placeholder="Option B"
@@ -725,7 +712,7 @@ export default {
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control form-control"
+                class="form-control"
                 id="optionCInput"
                 v-model="questionForm.option_c"
                 placeholder="Option C"
@@ -736,7 +723,7 @@ export default {
             <div class="form-floating mb-3">
               <input
                 type="text"
-                class="form-control form-control"
+                class="form-control"
                 id="optionDInput"
                 v-model="questionForm.option_d"
                 placeholder="Option D"
@@ -746,7 +733,7 @@ export default {
             </div>
             <div class="form-floating mb-3">
               <select
-                class="form-select form-select"
+                class="form-select"
                 id="correctAnswerInput"
                 v-model="questionForm.correct_answer"
                 required
@@ -765,7 +752,7 @@ export default {
               >
             </div>
           </div>
-          <div class="modal-footer modal-footer">
+          <div class="modal-footer">
             <button
               type="button"
               class="btn btn-secondary"
@@ -784,25 +771,26 @@ export default {
 </template>
 
 <style>
-.quiz-table-container {
+.table-container {
   background: linear-gradient(
     to bottom,
     rgba(7, 0, 55, 0.8),
     rgba(11, 0, 80, 0.8)
   );
-  margin-top: 1.5rem;
-  margin-bottom: 1.5rem;
+  margin-block: 1.5rem;
   padding: 1.5rem;
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   box-shadow: 0 0 25px rgba(128, 90, 213, 0.4);
 }
-.quiz-table-header {
+
+.table-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1rem;
 }
-.quiz-table-title {
+
+.table-title {
   color: #fff;
   font-size: 1.5rem;
   font-weight: 600;
@@ -813,7 +801,6 @@ export default {
 .table-wrapper {
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.75rem;
   overflow: hidden;
@@ -833,6 +820,7 @@ export default {
   td {
     padding: 1rem;
   }
+
   thead {
     font-size: 0.875rem;
     text-transform: uppercase;
@@ -842,74 +830,21 @@ export default {
       background-color: rgba(45, 27, 123, 0.5);
     }
   }
+
   tbody tr {
     border-top: 1px solid rgba(55, 65, 81, 0.5);
     transition: background-color 200ms ease-in-out;
   }
-}
 
-.data-table tbody tr:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
 }
 
 .action-btn-container {
   display: flex;
   align-items: center;
   gap: 1rem;
-}
-
-.action-btn {
-  border: none;
-  outline: none;
-  padding: 0.38rem 0.7rem;
-  border-radius: 0.7rem;
-  font-size: 1.01rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.18s;
-  display: flex;
-  align-items: center;
-}
-.edit-btn {
-  background: #e0e7ff;
-  color: #2563eb;
-}
-.edit-btn:hover {
-  background: #c7d2fe;
-}
-.delete-btn {
-  background: #fee2e2;
-  color: #ef4444;
-}
-.delete-btn:hover {
-  background: #fecaca;
-}
-.manage-btn {
-  background: #7c3aed;
-  color: #fff;
-  padding: 0.38rem 1.2rem;
-  font-weight: 600;
-  margin-left: 0.5rem;
-}
-.manage-btn:hover {
-  background: #6d28d9;
-}
-.add-quiz-btn {
-  margin-top: 0.7rem;
-  background: #e0e7ff;
-  color: #2563eb;
-  border: none;
-  border-radius: 0.7rem;
-  padding: 0.5rem 1.2rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  transition: background 0.18s;
-}
-.add-quiz-btn:hover {
-  background: #c7d2fe;
 }
 
 .modal-overlay {

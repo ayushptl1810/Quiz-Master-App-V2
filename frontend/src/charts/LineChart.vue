@@ -1,6 +1,8 @@
 <script>
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { Chart, registerables } from "chart.js";
+import axios from "axios";
+import { useToast } from "vue-toastification";
 
 Chart.register(...registerables);
 
@@ -13,6 +15,7 @@ export default {
     },
   },
   setup(props) {
+    const toast = useToast();
     const showFilterBox = ref(false);
     const selectedSubject = ref("All Subjects");
     const dateRange = ref({ start: "", end: "" });
@@ -25,22 +28,20 @@ export default {
     let chart = null;
 
     const loading = ref(true);
-    const error = ref("");
     const quizData = ref([]);
     const subjects = ref(["All Subjects"]);
 
-    // Fetch quiz data from backend
     const fetchQuizData = async () => {
       loading.value = true;
-      error.value = "";
       try {
-        const res = await fetch("http://127.0.0.1:5000/completed-quizzes", {
-          headers: {
-            Authorization: `Bearer ${props.authToken}`,
-          },
-        });
-        if (!res.ok) throw new Error("Failed to fetch quiz data");
-        const data = await res.json();
+        const { data } = await axios.get(
+          "http://127.0.0.1:5000/completed-quizzes",
+          {
+            headers: {
+              Authorization: `Bearer ${props.authToken}`,
+            },
+          }
+        );
         quizData.value = data.completed_quizzes || [];
 
         const subjectSet = new Set(["All Subjects"]);
@@ -51,7 +52,7 @@ export default {
 
         subjects.value = Array.from(subjectSet);
       } catch (e) {
-        error.value = e.message || "Error loading chart data";
+        toast.error("Error loading chart data");
       } finally {
         loading.value = false;
       }
@@ -82,6 +83,7 @@ export default {
 
     const getFilteredQuizData = () => {
       let filtered = [...quizData.value];
+
       if (selectedSubject.value !== "All Subjects") {
         filtered = filtered.filter(
           (quiz) => quiz.subject === selectedSubject.value
@@ -91,19 +93,21 @@ export default {
       if (dateRange.value.start || dateRange.value.end) {
         filtered = filtered.filter((quiz) => {
           const quizDate = new Date(quiz.attempt_date);
+
           const startDate = dateRange.value.start
             ? new Date(dateRange.value.start)
             : null;
+
           const endDate = dateRange.value.end
             ? new Date(dateRange.value.end)
             : null;
+
           if (startDate && quizDate < startDate) return false;
           if (endDate && quizDate > endDate) return false;
           return true;
         });
       }
 
-      // Sort by date (most recent first, then reverse for chart)
       const sorted = filtered
         .sort((a, b) => new Date(b.attempt_date) - new Date(a.attempt_date))
         .reverse();
@@ -115,6 +119,7 @@ export default {
       const filteredData = getFilteredQuizData();
 
       if (!chartCanvas.value || filteredData.length === 0) {
+        toast.error("No data available");
         return;
       }
 
@@ -232,7 +237,6 @@ export default {
 
     onMounted(async () => {
       await fetchQuizData();
-      // Add a small delay to ensure DOM is ready
       await new Promise((resolve) => setTimeout(resolve, 100));
       if (chartCanvas.value && getFilteredQuizData().length > 0) {
         createChart();
@@ -243,11 +247,9 @@ export default {
       if (chart) chart.destroy();
     });
 
-    // Watch for data changes (e.g., after fetch)
     watch(quizData, () => {
       if (
         !loading.value &&
-        !error.value &&
         chartCanvas.value &&
         getFilteredQuizData().length > 0
       )
@@ -270,7 +272,7 @@ export default {
       showDatePopup,
       chartCanvas,
       loading,
-      error,
+      toast,
       quizData,
     };
   },
@@ -366,34 +368,19 @@ export default {
     </div>
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="error" class="chart-error">{{ error }}</div>
       <div v-else-if="quizData.length === 0" class="chart-no-data">
         No quizzes attempted
       </div>
-      <canvas v-else ref="chartCanvas" class="quiz-chart"></canvas>
+      <canvas v-else ref="chartCanvas" class="chart"></canvas>
     </div>
   </div>
 </template>
 
 <style scoped>
-.chart-container {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  margin-top: 2rem;
-  position: relative;
-}
-
 .filter-section {
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.chart-section {
-  height: 400px;
-  position: relative;
 }
 
 .filter-container {
@@ -483,7 +470,7 @@ export default {
   position: absolute;
   left: 100%;
   top: 0;
-  background: rgba(30, 30, 40, 0.98);
+  background: #071a45;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 0.5rem;
   z-index: 2000;
@@ -510,12 +497,13 @@ export default {
 }
 
 .date-input {
-  background: rgba(255, 255, 255, 0.08);
+  background: #071a45;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 0.4rem;
   color: #fff;
   padding: 0.5rem 1rem;
   font-size: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .clear-date {
@@ -554,19 +542,5 @@ export default {
 .subject-name {
   flex: 1;
   font-weight: 500;
-}
-
-.quiz-chart {
-  width: 100% !important;
-  height: 100% !important;
-}
-
-.chart-loading,
-.chart-error,
-.chart-no-data {
-  color: #fff;
-  text-align: center;
-  font-size: 1.1rem;
-  padding: 2rem 0;
 }
 </style>

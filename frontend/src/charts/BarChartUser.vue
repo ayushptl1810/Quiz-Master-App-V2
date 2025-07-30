@@ -1,6 +1,7 @@
 <script>
 import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
 import Chart from "chart.js/auto";
+import { useToast } from "vue-toastification";
 
 export default {
   name: "BarChartUser",
@@ -14,16 +15,16 @@ export default {
     const chartCanvas = ref(null);
     const chart = ref(null);
     const loading = ref(true);
-    const error = ref(null);
+    const toast = useToast();
 
     const createChart = async () => {
       if (!chartCanvas.value) {
-        console.log("Canvas not ready, waiting...");
+        toast.error("Canvas not ready, waiting...");
         return;
       }
 
       if (props.quizData.length === 0) {
-        console.log("No data available");
+        toast.error("No data available");
         return;
       }
 
@@ -33,20 +34,12 @@ export default {
 
       const ctx = chartCanvas.value.getContext("2d");
 
-      // Process the data to create meaningful chart data
       const questionNumbers = props.quizData.map((_, index) => `Q${index + 1}`);
       const timeTakenData = props.quizData.map((item) => item.time_taken || 0);
       const correctAnswers = props.quizData.filter(
         (item) => item.is_correct
       ).length;
       const totalQuestions = props.quizData.length;
-
-      console.log("Processed chart data:", {
-        labels: questionNumbers,
-        data: timeTakenData,
-        correctAnswers,
-        totalQuestions,
-      });
 
       const chartData = {
         labels: questionNumbers,
@@ -137,9 +130,8 @@ export default {
             },
           },
         });
-        console.log("Chart created successfully");
       } catch (error) {
-        console.error("Error creating bar chart:", error);
+        toast.error("Error creating bar chart");
       }
     };
 
@@ -170,7 +162,7 @@ export default {
     return {
       chartCanvas,
       loading,
-      error,
+      toast,
     };
   },
 };
@@ -180,16 +172,15 @@ export default {
   <div class="chart-container">
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="error" class="chart-error">{{ error }}</div>
       <div v-else-if="quizData.length === 0" class="chart-no-data">
         No quiz data available
       </div>
-      <canvas v-else ref="chartCanvas" class="bar-chart"></canvas>
+      <canvas v-else ref="chartCanvas" class="chart"></canvas>
     </div>
   </div>
 </template>
 
-<style scoped>
+<style>
 .chart-container {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -233,7 +224,7 @@ export default {
   font-size: 1.1rem;
 }
 
-.bar-chart {
+.chart {
   width: 100% !important;
   height: 100% !important;
 }

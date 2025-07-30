@@ -173,7 +173,6 @@ def completed_quizzes():
         
         completed_quizzes.append(quiz_data)
     
-    # Sort by attempt date (most recent first)
     completed_quizzes.sort(key=lambda x: x['attempt_date'], reverse=True)
     
     return jsonify({
@@ -317,7 +316,7 @@ def quiz_submit():
         score = Scores(
             user_id=user_id,
             quiz_id=quiz_id,
-            total_score=0,  # will be updated below
+            total_score=0, 
             time_stamp_of_attempt=datetime.now(timezone.utc)
         )
         db.session.add(score)
@@ -332,7 +331,6 @@ def quiz_submit():
         if answer['selected_answer'] == letter_to_number(question.correct_answer):
             total_score += 1
     
-    # Store as integer percentage
     score.total_score = int(round((total_score / len(answers)) * 100))
     db.session.commit()
 

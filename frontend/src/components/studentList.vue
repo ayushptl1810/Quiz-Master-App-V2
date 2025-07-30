@@ -1,12 +1,14 @@
 <script>
 import { useToast } from "vue-toastification";
 import StudentSummary from "./student_summary.vue";
+import axios from "axios";
 
 export default {
   name: "studentList",
   components: {
     StudentSummary,
   },
+
   data() {
     return {
       allStudents: [],
@@ -16,56 +18,47 @@ export default {
       searchQuery: "",
     };
   },
+
   computed: {
     filteredStudents() {
       if (!this.searchQuery.trim()) {
         return this.allStudents;
       }
+
       const query = this.searchQuery.toLowerCase().trim();
-      console.log(query);
-      console.log(this.allStudents);
       return this.allStudents.filter((student) =>
         student.student_name.toLowerCase().includes(query)
       );
     },
   },
+
   methods: {
     async fetchStudents() {
       try {
         const token = localStorage.getItem("token");
-        console.log(
-          "Fetching students with token:",
-          token ? "Token exists" : "No token"
+        const { data } = await axios.get(
+          "http://127.0.0.1:5000/fetch-students",
+          {
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          }
         );
 
-        const response = await fetch("http://127.0.0.1:5000/fetch-students", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        console.log("Response status:", response.status);
-        const data = await response.json();
-        console.log("API Response data:", data);
-
-        this.allStudents = data.student_list || [];
-        console.log("allStudents after assignment:", this.allStudents);
-
+        this.allStudents = data.student_list;
         this.toast.success("Students fetched successfully");
       } catch (error) {
-        console.error("Error fetching students:", error);
         this.toast.error("Error fetching students");
       }
     },
+
     async handleDeleteStudent(student_id) {
       try {
         const token = localStorage.getItem("token");
-        const response = await fetch(
+        await axios.delete(
           `http://127.0.0.1:5000/delete-student/${student_id}`,
           {
-            method: "DELETE",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
@@ -78,26 +71,28 @@ export default {
         this.toast.error("Error deleting student");
       }
     },
+
     handleViewStudent(student_id) {
       this.selectedStudentId = student_id;
       this.showStudentSummary = true;
     },
+
     closeStudentSummary() {
       this.showStudentSummary = false;
       this.selectedStudentId = null;
     },
   },
+
   mounted() {
-    console.log("Component mounted, fetching students...");
     this.fetchStudents();
   },
 };
 </script>
 
 <template>
-  <div class="student-list-container">
-    <div class="student-list-header">
-      <h3 class="student-list-title">Students</h3>
+  <div class="table-container">
+    <div class="table-header">
+      <h3 class="table-title">Students</h3>
       <div class="search-container">
         <input
           type="text"
@@ -165,7 +160,7 @@ export default {
                 </button>
 
                 <button
-                  class="action-btn view-btn"
+                  class="action-btn manage-btn"
                   @click.stop="handleViewStudent(student.student_id)"
                 >
                   <svg
@@ -208,17 +203,17 @@ export default {
       style="display: block"
       @click="closeStudentSummary"
     >
-      <div class="modal-dialog modal-dialog-centered modal-xl" @click.stop>
-        <div class="modal-content modal-content">
-          <div class="modal-header modal-header">
-            <h5 class="modal-title modal-title">Student Summary</h5>
+      <div class="modal-dialog modal-xl" @click.stop>
+        <div class="modal-content bg-dark text-light">
+          <div class="modal-header">
+            <h5 class="modal-title">Student Summary</h5>
             <button
               type="button"
-              class="btn-close btn-close-white btn-close"
+              class="btn-close"
               @click="closeStudentSummary"
             ></button>
           </div>
-          <div class="modal-body modal-body">
+          <div class="modal-body">
             <StudentSummary />
           </div>
         </div>
@@ -228,32 +223,6 @@ export default {
 </template>
 
 <style>
-.student-list-container {
-  background: linear-gradient(
-    to bottom,
-    rgba(7, 0, 55, 0.8),
-    rgba(11, 0, 80, 0.8)
-  );
-  margin-top: 1.5rem;
-  margin-bottom: 1.5rem;
-  padding: 1.5rem;
-  border-radius: 0.75rem;
-  box-shadow: 0 0 25px rgba(128, 90, 213, 0.4);
-}
-.student-list-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-.student-list-title {
-  color: #fff;
-  font-size: 1.5rem;
-  font-weight: 600;
-  text-align: center;
-  margin-bottom: 1rem;
-}
-
 .search-container {
   display: flex;
   flex-direction: column;
@@ -269,184 +238,5 @@ export default {
   font-size: 0.875rem;
   color: #c7d2fe;
   font-weight: 500;
-}
-
-.table-wrapper {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem;
-  overflow: hidden;
-  transition: box-shadow 300ms ease-in-out;
-}
-
-.table-wrapper:hover {
-  box-shadow: 0 0 25px rgba(128, 90, 213, 0.4);
-}
-
-.data-table {
-  width: 100%;
-  text-align: left;
-  border-collapse: collapse;
-
-  th,
-  td {
-    padding: 1rem;
-  }
-  thead {
-    font-size: 0.875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-
-    th {
-      background-color: rgba(45, 27, 123, 0.5);
-    }
-  }
-  tbody tr {
-    border-top: 1px solid rgba(55, 65, 81, 0.5);
-    transition: background-color 200ms ease-in-out;
-  }
-}
-
-.data-table tbody tr:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-.action-btn-container {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.action-btn {
-  border: none;
-  outline: none;
-  padding: 0.38rem 0.7rem;
-  border-radius: 0.7rem;
-  font-size: 1.01rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.18s;
-  display: flex;
-  align-items: center;
-}
-.view-btn {
-  background: #7c3aed;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.view-btn:hover {
-  background: #6d28d9;
-}
-.delete-btn {
-  background: #fee2e2;
-  color: #ef4444;
-}
-.delete-btn:hover {
-  background: #fecaca;
-}
-
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(5px);
-}
-
-.modal-content {
-  background: linear-gradient(to bottom, #020b19, #071a45, #0a1f61);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem;
-  box-shadow: 0 0 25px rgba(128, 90, 213, 0.4);
-}
-
-.modal-header {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 1.5rem 2rem;
-}
-
-.modal-title {
-  color: #fff;
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 0;
-}
-
-.modal-body {
-  padding: 2rem;
-}
-
-.modal-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 1.5rem 2rem;
-}
-
-.form-control {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
-
-.form-control::placeholder {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.form-control:focus {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #fff;
-  box-shadow: 0 0 0 0.2rem rgba(124, 58, 237, 0.25);
-}
-
-.form-select {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
-
-.form-select:focus {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #fff;
-  box-shadow: 0 0 0 0.2rem rgba(124, 58, 237, 0.25);
-}
-
-.form-label {
-  color: #c7d2fe !important;
-}
-
-.option {
-  background: #1e293b;
-  color: #fff;
-}
-
-.btn-close {
-  filter: invert(1);
-}
-
-.btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-  border-radius: 0.7rem;
-  font-weight: 600;
-}
-
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #fff;
-}
-
-.btn-primary {
-  background: #7c3aed;
-  border: none;
-  border-radius: 0.7rem;
-  font-weight: 600;
-}
-
-.btn-primary:hover {
-  background: #6d28d9;
 }
 </style>

@@ -1,6 +1,8 @@
 <script>
 import { ref, onMounted, onUnmounted } from "vue";
 import Chart from "chart.js/auto";
+import axios from "axios";
+import { useToast } from "vue-toastification";
 
 export default {
   name: "RadarChartUser",
@@ -8,33 +10,26 @@ export default {
     const chartCanvas = ref(null);
     const chart = ref(null);
     const loading = ref(true);
-    const error = ref(null);
     const subjectData = ref([]);
+    const toast = useToast();
 
     const fetchSubjectData = async () => {
       try {
         loading.value = true;
-        error.value = null;
 
         const token = localStorage.getItem("token");
-        if (!token) {
-          throw new Error("No authentication token found");
-        }
-
-        const res = await fetch("http://127.0.0.1:5000/subject-summary", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!res.ok) throw new Error("Failed to fetch subject data");
-        const data = await res.json();
+        const { data } = await axios.get(
+          "http://127.0.0.1:5000/subject-summary",
+          {
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
         subjectData.value = data.quiz_list || [];
       } catch (e) {
-        error.value = e.message || "Error loading chart data";
-        console.error("Error fetching subject data:", e);
+        toast.error("Error loading chart data");
       } finally {
         loading.value = false;
       }
@@ -42,6 +37,7 @@ export default {
 
     const createChart = () => {
       if (!chartCanvas.value || subjectData.value.length === 0) {
+        toast.error("No data available");
         return;
       }
 
@@ -137,13 +133,12 @@ export default {
           },
         });
       } catch (error) {
-        console.error("Error creating radar chart:", error);
+        toast.error("Error creating radar chart");
       }
     };
 
     onMounted(async () => {
       await fetchSubjectData();
-      // Add a small delay to ensure DOM is ready
       await new Promise((resolve) => setTimeout(resolve, 100));
       if (chartCanvas.value && subjectData.value.length > 0) {
         createChart();
@@ -157,7 +152,7 @@ export default {
     return {
       chartCanvas,
       loading,
-      error,
+      toast,
       subjectData,
     };
   },
@@ -168,61 +163,10 @@ export default {
   <div class="chart-container">
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="error" class="chart-error">{{ error }}</div>
       <div v-else-if="subjectData.length === 0" class="chart-no-data">
         No subject data available
       </div>
-      <canvas v-else ref="chartCanvas" class="radar-chart"></canvas>
+      <canvas v-else ref="chartCanvas" class="chart"></canvas>
     </div>
   </div>
 </template>
-
-<style scoped>
-.chart-container {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  margin-top: 2rem;
-  position: relative;
-}
-
-.chart-section {
-  height: 400px;
-  position: relative;
-}
-
-.chart-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #ffffff;
-  font-size: 1.1rem;
-}
-
-.chart-error {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #ef4444;
-  font-size: 1.1rem;
-  text-align: center;
-  padding: 1rem;
-}
-
-.chart-no-data {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #9ca3af;
-  font-size: 1.1rem;
-}
-
-.radar-chart {
-  width: 100% !important;
-  height: 100% !important;
-}
-</style>

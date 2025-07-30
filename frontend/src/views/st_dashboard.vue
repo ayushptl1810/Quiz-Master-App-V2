@@ -4,6 +4,7 @@ import Sidebar from "../components/sidebar.vue";
 import StudentDashboard from "../components/student_dashboard.vue";
 import StudentSummary from "../components/student_summary.vue";
 import { useToast } from "vue-toastification";
+import axios from "axios";
 
 export default {
   name: "StudentDashboardView",
@@ -12,6 +13,7 @@ export default {
     StudentDashboard,
     StudentSummary,
   },
+
   setup() {
     const currentPage = ref("dashboard");
     const toast = useToast();
@@ -22,19 +24,15 @@ export default {
     const generateReport = async () => {
       try {
         const token = localStorage.getItem("token");
-        const response = await fetch(
-          "http://127.0.0.1:5000/generate-user-report",
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
+        await axios.get("http://127.0.0.1:5000/generate-user-report", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
 
         toast.success("User report generation started");
         setTimeout(() => {
           downloadReport();
         }, 2000);
       } catch (error) {
-        console.error("Error generating report:", error);
         toast.error("Failed to generate report");
       }
     };
@@ -42,27 +40,21 @@ export default {
     const downloadReport = async () => {
       try {
         const token = localStorage.getItem("token");
-        let username = localStorage.getItem("username");
-        if (!username) {
-          const payload = JSON.parse(atob(token.split(".")[1]));
-          username = payload.username;
-        }
-        const filename = `user_report_${username}.csv`;
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        const username = payload.username;
 
-        const response = await fetch(
+        const filename = `user_report_${username}.csv`;
+        const { data } = await axios.get(
           `http://127.0.0.1:5000/download-report/${filename}`,
           {
             headers: { Authorization: `Bearer ${token}` },
+            responseType: "blob",
           }
         );
 
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
+        const url = window.URL.createObjectURL(data);
         const link = document.createElement("a");
+
         link.href = url;
         link.setAttribute("download", filename);
         document.body.appendChild(link);
@@ -72,7 +64,6 @@ export default {
 
         toast.success("User report downloaded successfully");
       } catch (error) {
-        console.error("Error downloading report:", error);
         toast.error("Failed to download report");
       }
     };
@@ -96,7 +87,7 @@ export default {
       </div>
       <div v-else-if="currentPage === 'summary'">
         <div class="header">
-          <h1 class="h2 mt-3 mb-4 pb-2">Summary</h1>
+          <h1 class="h2 mt-3 pb-2">Summary</h1>
           <button class="add-btn" @click.stop="generateReport()">
             <svg
               width="18"

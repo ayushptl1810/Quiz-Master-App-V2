@@ -1,6 +1,7 @@
 <script>
 import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
 import Chart from "chart.js/auto";
+import { useToast } from "vue-toastification";
 
 export default {
   name: "PieChart",
@@ -14,16 +15,16 @@ export default {
     const chartCanvas = ref(null);
     const chart = ref(null);
     const loading = ref(true);
-    const error = ref(null);
+    const toast = useToast();
 
     const createChart = async () => {
       if (!chartCanvas.value) {
-        console.log("Canvas not ready, waiting...");
+        toast.error("Canvas not ready, waiting...");
         return;
       }
 
       if (props.quizData.length === 0) {
-        console.log("No data available");
+        toast.error("No data available");
         return;
       }
 
@@ -32,27 +33,20 @@ export default {
       }
 
       const ctx = chartCanvas.value.getContext("2d");
-      console.log("Data:", props.quizData);
 
-      // Process the data to create meaningful chart data
       const correctAnswers = props.quizData.filter(
         (item) => item.is_correct === true
       ).length;
+
       const skippedAnswers = props.quizData.filter(
         (item) => item.is_correct === null
       ).length;
+
       const incorrectAnswers = props.quizData.filter(
         (item) => item.is_correct === false
       ).length;
 
       const totalQuestions = props.quizData.length;
-
-      console.log("Processed pie chart data:", {
-        correctAnswers,
-        incorrectAnswers,
-        skippedAnswers,
-        totalQuestions,
-      });
 
       const chartData = {
         labels: ["Correct", "Incorrect", "Skipped"],
@@ -130,9 +124,8 @@ export default {
             },
           },
         });
-        console.log("Pie chart created successfully");
       } catch (error) {
-        console.error("Error creating pie chart:", error);
+        toast.error("Error creating pie chart");
       }
     };
 
@@ -163,7 +156,7 @@ export default {
     return {
       chartCanvas,
       loading,
-      error,
+      toast,
     };
   },
 };
@@ -173,61 +166,10 @@ export default {
   <div class="chart-container">
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="error" class="chart-error">{{ error }}</div>
       <div v-else-if="quizData.length === 0" class="chart-no-data">
         No quiz data available
       </div>
-      <canvas v-else ref="chartCanvas" class="stacked-bar-chart"></canvas>
+      <canvas v-else ref="chartCanvas" class="chart"></canvas>
     </div>
   </div>
 </template>
-
-<style scoped>
-.chart-container {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  margin-top: 2rem;
-  position: relative;
-}
-
-.chart-section {
-  height: 400px;
-  position: relative;
-}
-
-.chart-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #ffffff;
-  font-size: 1.1rem;
-}
-
-.chart-error {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #ef4444;
-  font-size: 1.1rem;
-  text-align: center;
-  padding: 1rem;
-}
-
-.chart-no-data {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #9ca3af;
-  font-size: 1.1rem;
-}
-
-.stacked-bar-chart {
-  width: 100% !important;
-  height: 100% !important;
-}
-</style>

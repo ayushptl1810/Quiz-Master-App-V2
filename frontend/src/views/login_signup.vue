@@ -1,22 +1,38 @@
-<script setup>
+<script>
 import { ref, watch } from "vue";
 import LoginPage from "../components/loginPage.vue";
 import RegisterPage from "../components/registerPage.vue";
 
-const showLogin = ref(true);
-const transitionName = ref("slide-left");
+export default {
+  name: "login_signup",
+  components: {
+    LoginPage,
+    RegisterPage,
+  },
 
-watch(showLogin, (newVal, oldVal) => {
-  if (oldVal === true && newVal === false) {
-    transitionName.value = "slide-right";
-  } else if (oldVal === false && newVal === true) {
-    transitionName.value = "slide-left";
-  }
-});
+  setup() {
+    const showLogin = ref(true);
+    const transitionName = ref("slide-left");
 
-function togglePage() {
-  showLogin.value = !showLogin.value;
-}
+    watch(showLogin, (newVal, oldVal) => {
+      if (oldVal === true && newVal === false) {
+        transitionName.value = "slide-right";
+      } else if (oldVal === false && newVal === true) {
+        transitionName.value = "slide-left";
+      }
+    });
+
+    function togglePage() {
+      showLogin.value = !showLogin.value;
+    }
+
+    return {
+      showLogin,
+      transitionName,
+      togglePage,
+    };
+  },
+};
 </script>
 
 <template>
@@ -26,7 +42,7 @@ function togglePage() {
   </transition>
 </template>
 
-<style>
+<style scoped>
 body {
   overflow: hidden;
 }
@@ -34,12 +50,12 @@ body {
 .slide-left-enter-from {
   transform: translateX(100%);
 }
-.slide-left-enter-to {
-  transform: translateX(0%);
-}
+
+.slide-left-enter-to,
 .slide-left-leave-from {
   transform: translateX(0%);
 }
+
 .slide-left-leave-to {
   transform: translateX(-100%);
 }
@@ -54,9 +70,7 @@ body {
 .slide-right-enter-from {
   transform: translateX(-100%);
 }
-.slide-right-enter-to {
-  transform: translateX(0%);
-}
+.slide-right-enter-to,
 .slide-right-leave-from {
   transform: translateX(0%);
 }
@@ -73,7 +87,6 @@ body {
   width: 100%;
   top: 0;
   left: 0;
-  /* Ensure stacking order */
   z-index: 1;
 }
 

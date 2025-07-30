@@ -8,5 +8,3 @@ body {
   color: white;
 }
 </style>
-
-h1 { font-family: "Poppins", sans-serif; }
