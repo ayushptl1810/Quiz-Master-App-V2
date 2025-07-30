@@ -27,7 +27,7 @@ export default {
 <template>
   <div class="quiz-management-container">
     <div class="quiz-management-header">
-      <h1 class="quiz-management-title">Quiz Management</h1>
+      <h1 class="quiz-management-title">Student Management</h1>
       <div class="button-list">
         <button class="dashboard-btn" @click="handleBack">
           Back to Dashboard

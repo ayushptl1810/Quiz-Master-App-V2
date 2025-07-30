@@ -1013,4 +1013,9 @@ export default {
 .btn-primary:hover {
   background: #6d28d9;
 }
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+}
 </style>

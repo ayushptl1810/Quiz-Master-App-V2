@@ -63,6 +63,59 @@ export default {
       router.push("/");
     };
 
+    const generateReport = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await fetch(
+          "http://127.0.0.1:5000/generate-admin-report",
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+
+        toast.success("Admin report generation started");
+        setTimeout(() => {
+          downloadReport();
+        }, 2000);
+      } catch (error) {
+        console.error("Error generating report:", error);
+        toast.error("Failed to generate report");
+      }
+    };
+
+    const downloadReport = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const filename = `admin_report.csv`;
+
+        const response = await fetch(
+          `http://127.0.0.1:5000/download-report/${filename}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", filename);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+
+        toast.success("Admin report downloaded successfully");
+      } catch (error) {
+        console.error("Error downloading report:", error);
+        toast.error("Failed to download report");
+      }
+    };
+
     onMounted(() => {
       fetchSubjectData();
     });
@@ -71,6 +124,8 @@ export default {
       subjectData,
       fetchSubjectData,
       handleLogout,
+      generateReport,
+      downloadReport,
     };
   },
 };
@@ -84,7 +139,9 @@ export default {
         <a href="#" @click.prevent="handleLogout" class="btn logout-btn"
           >Logout</a
         >
-        <button class="btn report-btn">Download Report</button>
+        <button class="btn report-btn" @click="generateReport">
+          Download Report
+        </button>
         <a href="/manage-students" class="btn manage-students-btn"
           ><svg
             width="24"

@@ -1,11 +1,12 @@
 from app import app
-from flask import request, redirect, url_for, flash, session, jsonify
+from flask import request, redirect, url_for, flash, session, jsonify, send_file
 from models import db, User, Subject, Chapter, Quiz, Question, Scores, Admin, UserAnswer
 from werkzeug.security import generate_password_hash, check_password_hash
 import jwt
 from functools import wraps
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import redis
+import os
 
 @app.route('/login', methods=['POST'])
 def login():
@@ -13,7 +14,7 @@ def login():
     
     user = User.query.filter_by(email=data['email']).first()
     if user and user.check_password(data['password']):
-        token = jwt.encode({'user_id': user.id}, app.config['SECRET_KEY'], algorithm='HS256')
+        token = jwt.encode({'user_id': user.id, 'username': user.username}, app.config['SECRET_KEY'], algorithm='HS256')
         return jsonify({'token': token}), 200
     else:
         return jsonify({'error': 'Invalid credentials'}), 401
@@ -398,6 +399,7 @@ def fetch_details():
             })
         result.append({
             'subject_name': subject.name,
+            'subject_description': subject.description,
             'number_of_chapters': len(chapters),
             'chapters': chapters_list
         })
@@ -553,6 +555,8 @@ def edit_quiz(quiz_name):
 @app.route('/add-quiz', methods=['POST'])
 @admin_required
 def add_quiz():
+    from tasks import send_quiz_reminder_email
+
     data = request.get_json()
     chapter = Chapter.query.filter_by(name=data['chapter_name']).first()
     if not chapter:
@@ -566,6 +570,12 @@ def add_quiz():
     
     db.session.add(quiz)
     db.session.commit()
+
+    users = User.query.all()
+    for user in users:
+        send_quiz_reminder_email.delay(user.email, 
+                                       'Quiz Reminder', 
+                                       f'You have a new quiz on {chapter.name}')
     return jsonify({'message': 'Quiz added successfully'}), 200
 
 @app.route('/fetch_questions/<string:quiz_name>', methods=['GET'])
@@ -694,11 +704,11 @@ def add_subject():
     db.session.commit()
     return jsonify({'message': 'Subject added successfully'}), 200
 
-@app.route('/edit-subject/<subject_id>', methods=['PUT'])
+@app.route('/edit-subject/<string:subject_name>', methods=['PUT'])
 @admin_required
-def edit_subject(subject_id):
+def edit_subject(subject_name):
     data = request.get_json()
-    subject = Subject.query.get(subject_id)
+    subject = Subject.query.filter_by(name=subject_name).first()
     if not subject:
         return jsonify({'error': 'Subject not found'}), 404
     
@@ -707,10 +717,10 @@ def edit_subject(subject_id):
     db.session.commit()
     return jsonify({'message': 'Subject updated successfully'}), 200
 
-@app.route('/delete-subject/<subject_id>', methods=['DELETE'])
+@app.route('/delete-subject/<string:subject_name>', methods=['DELETE'])
 @admin_required
-def delete_subject(subject_id):
-    subject = Subject.query.get(subject_id)
+def delete_subject(subject_name):
+    subject = Subject.query.filter_by(name=subject_name).first()
     if not subject:
         return jsonify({'error': 'Subject not found'}), 404
     
@@ -735,3 +745,48 @@ def delete_subject(subject_id):
     db.session.commit()
     
     return jsonify({'message': 'Subject deleted successfully'}), 200
+ 
+@app.route('/generate-admin-report', methods=['GET'])
+@admin_required
+def generate_admin_report():
+    from tasks import generate_csv_report
+
+    start_date = datetime.now() - timedelta(days=7)
+    task = generate_csv_report.delay(role='admin', user_id=request.admin_id, start_date=start_date)
+    return jsonify({
+        'message': 'Admin report generation started',
+        'task_id': task.id
+    }), 202
+
+@app.route('/generate-user-report', methods=['GET'])
+@auth_required
+def generate_user_report():
+    from tasks import generate_csv_report
+
+    start_date = datetime.now() - timedelta(days=7)
+    task = generate_csv_report.delay(role='user', user_id=request.user_id, start_date=start_date)
+    return jsonify({
+        'message': 'User report generation started',
+        'task_id': task.id
+    }), 202
+
+@app.route('/download-report/<filename>', methods=['GET'])
+@auth_required
+def download_report(filename):    
+    redis_client = redis.Redis(host='localhost', port=6379, db=0)
+    
+    filepath = redis_client.get(f'report_file:{filename}')
+    if not filepath:
+        return jsonify({'error': 'Report not found or expired'}), 404
+    
+    filepath = filepath.decode('utf-8')
+    if not os.path.exists(filepath):
+        return jsonify({'error': 'Report file not found'}), 404
+    
+    return send_file(
+        filepath,
+        as_attachment=True,
+        download_name=filename,
+        mimetype='text/csv'
+    )
+

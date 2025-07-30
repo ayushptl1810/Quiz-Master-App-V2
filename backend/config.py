@@ -1,6 +1,12 @@
 from app import app
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
-app.config['SECRET_KEY'] = "MY SECRET"
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['WTF_CSRF_ENABLED'] = False
+app.config.from_mapping({
+    key: os.getenv(key) 
+    for key in os.environ.keys() 
+})
+
+for key in os.environ.keys():
+    globals()[key] = os.getenv(key)

@@ -17,29 +17,17 @@ export default {
         subject_name: "",
       },
       originalChapterName: "",
+      showSubjectModal: false,
+      isEditSubject: false,
+      subjectForm: {
+        subject_name: "",
+        subject_description: "",
+      },
+      originalSubjectName: "",
       toast: useToast(),
     };
   },
   methods: {
-    async getSubjects() {
-      this.loading = true;
-      try {
-        const token = localStorage.getItem("token");
-        const response = await axios.get(
-          "http://127.0.0.1:5000/fetch-details",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-        this.subjects = response.data;
-      } catch (error) {
-        console.error("Error fetching details:", error);
-      } finally {
-        this.loading = false;
-      }
-    },
     toggleSubject(subjectName) {
       if (this.expandedSubjects.has(subjectName)) {
         this.expandedSubjects.delete(subjectName);
@@ -70,6 +58,114 @@ export default {
     closeChapterModal() {
       this.showChapterModal = false;
     },
+    handleAddSubject() {
+      this.showSubjectModal = true;
+      this.isEditSubject = false;
+      this.subjectForm = {
+        subject_name: "",
+        subject_description: "",
+      };
+      this.originalSubjectName = "";
+    },
+    handleEditSubject(subject) {
+      this.isEditSubject = true;
+      this.subjectForm = {
+        subject_name: subject.subject_name,
+        subject_description: subject.subject_description || "",
+      };
+      this.originalSubjectName = subject.subject_name;
+      this.showSubjectModal = true;
+    },
+    closeSubjectModal() {
+      this.showSubjectModal = false;
+    },
+
+    async handleDeleteSubject(subjectName) {
+      if (confirm(`Are you sure you want to delete subject: ${subjectName}?`)) {
+        try {
+          const token = localStorage.getItem("token");
+          const response = await axios.delete(
+            `http://127.0.0.1:5000/delete-subject/${encodeURIComponent(
+              subjectName
+            )}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+          if (response.status === 200) {
+            this.toast.success("Subject deleted successfully");
+            this.$emit("data-updated");
+            this.getSubjects();
+          } else {
+            this.toast.error("Failed to delete subject");
+          }
+        } catch (error) {
+          console.error("Error deleting subject:", error);
+          this.toast.error("Failed to delete subject");
+        }
+      }
+    },
+
+    async getSubjects() {
+      this.loading = true;
+      try {
+        const token = localStorage.getItem("token");
+        const response = await axios.get(
+          "http://127.0.0.1:5000/fetch-details",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+        this.subjects = response.data;
+      } catch (error) {
+        console.error("Error fetching details:", error);
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async submitSubjectForm() {
+      const token = localStorage.getItem("token");
+      if (this.isEditSubject) {
+        try {
+          await axios.put(
+            `http://127.0.0.1:5000/edit-subject/${encodeURIComponent(
+              this.originalSubjectName
+            )}`,
+            this.subjectForm,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+          this.getSubjects();
+          this.toast.success("Subject updated successfully");
+        } catch (error) {
+          console.error("Error updating subject:", error);
+          this.toast.error("Failed to update subject");
+        }
+      } else {
+        try {
+          await axios.post(
+            `http://127.0.0.1:5000/add-subject`,
+            this.subjectForm,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+          this.getSubjects();
+          this.toast.success("Subject added successfully");
+        } catch (error) {
+          this.toast.error("Failed to add subject");
+        }
+      }
+      this.showSubjectModal = false;
+      this.$emit("data-updated");
+    },
+
     async submitChapterForm() {
       const token = localStorage.getItem("token");
       if (this.isEditChapter) {
@@ -78,18 +174,13 @@ export default {
             `http://127.0.0.1:5000/edit-chapter/${encodeURIComponent(
               this.originalChapterName
             )}`,
-            {
-              chapter_name: this.chapterForm.chapter_name,
-              chapter_description: this.chapterForm.chapter_description,
-            },
+            this.chapterForm,
             {
               headers: { Authorization: `Bearer ${token}` },
             }
           );
           this.getSubjects();
-          this.showChapterModal = false;
           this.toast.success("Chapter updated successfully");
-          this.$emit("data-updated");
         } catch (error) {
           this.toast.error("Failed to update chapter");
         }
@@ -107,13 +198,13 @@ export default {
             }
           );
           this.getSubjects();
-          this.showChapterModal = false;
           this.toast.success("Chapter added successfully");
-          this.$emit("data-updated");
         } catch (error) {
           this.toast.error("Failed to add chapter");
         }
       }
+      this.showChapterModal = false;
+      this.$emit("data-updated");
     },
     async handleDeleteChapter(chapter) {
       if (
@@ -159,7 +250,26 @@ export default {
 
 <template>
   <div class="admin-list-container">
-    <h1 class="admin-title">Subjects and Chapters</h1>
+    <div class="admin-list-header">
+      <h1 class="admin-title">Subjects and Chapters</h1>
+      <div class="header-buttons">
+        <button class="add-btn" @click.stop="handleAddSubject()">
+          <svg
+            width="18"
+            height="18"
+            fill="none"
+            stroke="#2563eb"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            style="margin-right: 0.5rem"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v8M8 12h8" />
+          </svg>
+          Add Subject
+        </button>
+      </div>
+    </div>
     <div v-if="loading" class="loading">Loading...</div>
     <div v-else>
       <div
@@ -202,6 +312,57 @@ export default {
                 >s</span
               >
             </div>
+          </div>
+          <div class="subject-actions">
+            <button
+              class="action-btn edit-btn"
+              @click.stop="handleEditSubject(subject)"
+              title="Edit"
+            >
+              <svg
+                width="24"
+                height="24"
+                fill="none"
+                stroke="#2563eb"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path d="M12 20h9" />
+                <path
+                  d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19.5 3 21l1.5-4L16.5 3.5z"
+                />
+              </svg>
+            </button>
+            <button
+              class="action-btn delete-btn"
+              @click.stop="handleDeleteSubject(subject.subject_name)"
+              title="Delete"
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                stroke="#000000"
+              >
+                <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                <g
+                  id="SVGRepo_tracerCarrier"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></g>
+                <g id="SVGRepo_iconCarrier">
+                  <path
+                    d="M10 12L14 16M14 12L10 16M18 6L17.1991 18.0129C17.129 19.065 17.0939 19.5911 16.8667 19.99C16.6666 20.3412 16.3648 20.6235 16.0011 20.7998C15.588 21 15.0607 21 14.0062 21H9.99377C8.93927 21 8.41202 21 7.99889 20.7998C7.63517 20.6235 7.33339 20.3412 7.13332 19.99C6.90607 19.5911 6.871 19.065 6.80086 18.0129L6 6M4 6H20M16 6L15.7294 5.18807C15.4671 4.40125 15.3359 4.00784 15.0927 3.71698C14.8779 3.46013 14.6021 3.26132 14.2905 3.13878C13.9376 3 13.523 3 12.6936 3H11.3064C10.477 3 10.0624 3 9.70951 3.13878C9.39792 3.26132 9.12208 3.46013 8.90729 3.71698C8.66405 4.00784 8.53292 4.40125 8.27064 5.18807L8 6"
+                    stroke="#ff0000"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  ></path>
+                </g>
+              </svg>
+            </button>
           </div>
           <span class="subject-arrow">
             <svg
@@ -305,7 +466,7 @@ export default {
               </div>
             </div>
             <button
-              class="add-chapter-btn"
+              class="add-btn"
               @click.stop="handleAddChapter(subject.subject_name)"
             >
               <svg
@@ -328,12 +489,12 @@ export default {
     </div>
 
     <div
-      class="modal fade show"
+      class="modal fade show modal-overlay"
       tabindex="-1"
-      style="display: block; background: rgba(0, 0, 0, 0.5)"
+      style="display: block"
       v-if="showChapterModal"
     >
-      <div class="modal-dialog">
+      <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content bg-dark text-light">
           <div class="modal-header">
             <h5 class="modal-title">
@@ -356,35 +517,21 @@ export default {
                   placeholder="Chapter Name"
                   required
                 />
-                <label for="chapterNameInput">Chapter Name</label>
+                <label class="form-label" for="chapterNameInput"
+                  >Chapter Name</label
+                >
               </div>
               <div class="form-floating mb-3">
                 <textarea
-                  class="form-control"
+                  class="form-control text-area"
                   id="chapterDescInput"
                   v-model="chapterForm.chapter_description"
                   placeholder="Chapter Description"
                   style="height: 80px"
                 ></textarea>
-                <label for="chapterDescInput">Chapter Description</label>
-              </div>
-              <div class="form-floating mb-3" v-if="!isEditChapter">
-                <select
-                  class="form-select"
-                  id="subjectSelect"
-                  v-model="chapterForm.subject_name"
-                  required
+                <label class="form-label" for="chapterDescInput"
+                  >Chapter Description</label
                 >
-                  <option value="" disabled selected>Select Subject</option>
-                  <option
-                    v-for="subject in subjects"
-                    :key="subject.subject_name"
-                    :value="subject.subject_name"
-                  >
-                    {{ subject.subject_name }}
-                  </option>
-                </select>
-                <label for="subjectSelect">Subject</label>
               </div>
             </div>
             <div class="modal-footer">
@@ -403,10 +550,73 @@ export default {
         </div>
       </div>
     </div>
+
+    <div
+      class="modal fade show modal-overlay"
+      tabindex="-1"
+      style="display: block"
+      v-if="showSubjectModal"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              {{ isEditSubject ? "Edit Subject" : "Add Subject" }}
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              @click="closeSubjectModal"
+            ></button>
+          </div>
+          <form @submit.prevent="submitSubjectForm">
+            <div class="modal-body">
+              <div class="form-floating mb-3">
+                <input
+                  type="text"
+                  class="form-control"
+                  id="subjectNameInput"
+                  v-model="subjectForm.subject_name"
+                  placeholder="Subject Name"
+                  required
+                />
+                <label class="form-label" for="subjectNameInput"
+                  >Subject Name</label
+                >
+              </div>
+              <div class="form-floating mb-3">
+                <textarea
+                  class="form-control text-area"
+                  id="subjectDescInput"
+                  v-model="subjectForm.subject_description"
+                  placeholder="Subject Description"
+                  style="height: 80px"
+                ></textarea>
+                <label class="form-label" for="subjectDescInput"
+                  >Subject Description</label
+                >
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                @click="closeSubjectModal"
+              >
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary">
+                {{ isEditSubject ? "Save Changes" : "Add Subject" }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
-<style scoped>
+<style>
 .admin-list-container {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -418,9 +628,16 @@ export default {
 .admin-title {
   font-size: 2.1rem;
   font-weight: 700;
-  margin-bottom: 2.2rem;
   color: #ffffff;
 }
+
+.admin-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
 .subject-block {
   background: linear-gradient(
     to bottom,
@@ -439,6 +656,12 @@ export default {
   padding: 1.5rem 0 1.1rem 0;
   cursor: pointer;
   transition: background 0.18s;
+}
+
+.subject-actions {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
 }
 
 .subject-svg {
@@ -530,8 +753,8 @@ export default {
 .manage-btn:hover {
   background: #6d28d9;
 }
-.add-chapter-btn {
-  margin-top: 0.7rem;
+
+.add-btn {
   background: #e0e7ff;
   color: #2563eb;
   border: none;
@@ -544,7 +767,7 @@ export default {
   cursor: pointer;
   transition: background 0.18s;
 }
-.add-chapter-btn:hover {
+.add-btn:hover {
   background: #c7d2fe;
 }
 .subject-divider {
@@ -557,24 +780,9 @@ export default {
   font-size: 1.2rem;
   margin-top: 2rem;
 }
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 1999;
+
+.form-floating > .form-control:focus ~ label::after,
+.form-floating > .form-control:not(:placeholder-shown) ~ label::after {
+  background: transparent !important;
 }
 </style>

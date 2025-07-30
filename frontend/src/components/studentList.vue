@@ -9,16 +9,35 @@ export default {
   },
   data() {
     return {
-      students: [],
+      allStudents: [],
       toast: useToast(),
       showStudentSummary: false,
       selectedStudentId: null,
+      searchQuery: "",
     };
+  },
+  computed: {
+    filteredStudents() {
+      if (!this.searchQuery.trim()) {
+        return this.allStudents;
+      }
+      const query = this.searchQuery.toLowerCase().trim();
+      console.log(query);
+      console.log(this.allStudents);
+      return this.allStudents.filter((student) =>
+        student.student_name.toLowerCase().includes(query)
+      );
+    },
   },
   methods: {
     async fetchStudents() {
       try {
         const token = localStorage.getItem("token");
+        console.log(
+          "Fetching students with token:",
+          token ? "Token exists" : "No token"
+        );
+
         const response = await fetch("http://127.0.0.1:5000/fetch-students", {
           method: "GET",
           headers: {
@@ -26,10 +45,17 @@ export default {
             Authorization: `Bearer ${token}`,
           },
         });
+
+        console.log("Response status:", response.status);
         const data = await response.json();
-        this.students = data.student_list;
+        console.log("API Response data:", data);
+
+        this.allStudents = data.student_list || [];
+        console.log("allStudents after assignment:", this.allStudents);
+
         this.toast.success("Students fetched successfully");
       } catch (error) {
+        console.error("Error fetching students:", error);
         this.toast.error("Error fetching students");
       }
     },
@@ -46,7 +72,6 @@ export default {
             },
           }
         );
-        const data = await response.json();
         this.toast.success("Student deleted successfully");
         this.fetchStudents();
       } catch (error) {
@@ -63,6 +88,7 @@ export default {
     },
   },
   mounted() {
+    console.log("Component mounted, fetching students...");
     this.fetchStudents();
   },
 };
@@ -72,6 +98,21 @@ export default {
   <div class="student-list-container">
     <div class="student-list-header">
       <h3 class="student-list-title">Students</h3>
+      <div class="search-container">
+        <input
+          type="text"
+          v-model="searchQuery"
+          placeholder="Search students by name..."
+          class="form-control search-input"
+        />
+        <div v-if="searchQuery" class="search-results-info">
+          Showing {{ filteredStudents.length }} of
+          {{ allStudents.length }} students
+        </div>
+        <div v-else class="search-results-info">
+          Showing all {{ allStudents.length }} students
+        </div>
+      </div>
     </div>
     <div class="table-wrapper">
       <table class="data-table">
@@ -85,7 +126,7 @@ export default {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="student in students" :key="student.student_id">
+          <tr v-for="student in filteredStudents" :key="student.student_id">
             <td>{{ student.student_name }}</td>
             <td>{{ student.student_email }}</td>
             <td>{{ student.student_qualification }}</td>
@@ -136,7 +177,7 @@ export default {
                     width="24"
                     height="24"
                     xml:space="preserve"
-                    fill="#000000"
+                    fill="#ffffff"
                   >
                     <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
                     <g
@@ -211,6 +252,23 @@ export default {
   font-weight: 600;
   text-align: center;
   margin-bottom: 1rem;
+}
+
+.search-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.search-input {
+  width: 20rem;
+}
+
+.search-results-info {
+  font-size: 0.875rem;
+  color: #c7d2fe;
+  font-weight: 500;
 }
 
 .table-wrapper {
