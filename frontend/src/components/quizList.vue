@@ -3,9 +3,9 @@ import axios from "axios";
 import { useToast } from "vue-toastification";
 
 export default {
-  name: "quizList",
+  name: "quiz_list",
   props: {
-    isCompleted: {
+    is_completed: {
       type: Boolean,
       default: false,
     },
@@ -14,59 +14,63 @@ export default {
   data() {
     return {
       quizzes: [],
-      filteredQuizzes: [],
+      filtered_quizzes: [],
       loading: false,
       error: null,
-      currentPage: 1,
-      itemsPerPage: 6,
-      flippedCards: new Set(),
-      activeFilters: null,
-      searchQuery: "",
+      current_page: 1,
+      cards_per_page: 6,
+      flipped_cards: new Set(),
+      active_filters: null,
+      search_query: "",
       toast: useToast(),
     };
   },
 
   computed: {
-    totalPages() {
-      return Math.ceil(this.filteredQuizzes.length / this.itemsPerPage);
+    find_total_pages_func() {
+      return Math.ceil(this.filtered_quizzes.length / this.cards_per_page);
     },
 
-    paginatedQuizzes() {
-      const start = (this.currentPage - 1) * this.itemsPerPage;
-      const end = start + this.itemsPerPage;
-      return this.filteredQuizzes.slice(start, end);
+    get_paginated_quizzes_func() {
+      const start = (this.current_page - 1) * this.cards_per_page;
+      const end = start + this.cards_per_page;
+      return this.filtered_quizzes.slice(start, end);
     },
 
-    pageNumbers() {
+    page_numbers() {
       const pages = [];
-      const maxVisiblePages = 5;
+      const max_visible_pages = 5;
 
-      if (this.totalPages <= maxVisiblePages) {
-        for (let i = 1; i <= this.totalPages; i++) {
+      if (this.find_total_pages_func <= max_visible_pages) {
+        for (let i = 1; i <= this.find_total_pages_func; i++) {
           pages.push(i);
         }
       } else {
-        if (this.currentPage <= 3) {
+        if (this.current_page <= 3) {
           for (let i = 1; i <= 4; i++) {
             pages.push(i);
           }
           pages.push("...");
-          pages.push(this.totalPages);
-        } else if (this.currentPage >= this.totalPages - 2) {
+          pages.push(this.find_total_pages_func);
+        } else if (this.current_page >= this.find_total_pages_func - 2) {
           pages.push(1);
           pages.push("...");
-          for (let i = this.totalPages - 3; i <= this.totalPages; i++) {
+          for (
+            let i = this.find_total_pages_func - 3;
+            i <= this.find_total_pages_func;
+            i++
+          ) {
             pages.push(i);
           }
         } else {
           pages.push(1);
           pages.push("...");
-          for (let i = this.currentPage - 1; i <= this.currentPage + 1; i++) {
+          for (let i = this.current_page - 1; i <= this.current_page + 1; i++) {
             pages.push(i);
           }
 
           pages.push("...");
-          pages.push(this.totalPages);
+          pages.push(this.find_total_pages_func);
         }
       }
       return pages;
@@ -74,11 +78,11 @@ export default {
   },
 
   methods: {
-    async fetchQuizzes() {
+    async fetch_quiz_func() {
       this.loading = true;
       try {
         const token = localStorage.getItem("token");
-        if (this.isCompleted) {
+        if (this.is_completed) {
           const { data } = await axios.get(
             "http://127.0.0.1:5000/completed-quizzes",
             {
@@ -90,12 +94,12 @@ export default {
 
           this.quizzes = data.completed_quizzes.map((quiz) => ({
             id: quiz.id,
-            subjectName: quiz.subject,
-            chapterName: quiz.chapter,
+            subject_name: quiz.subject,
+            chapter_name: quiz.chapter,
             duration: quiz.duration,
-            questionCount: quiz.question_count,
-            dateAssigned: new Date(quiz.attempt_date).toLocaleDateString(),
-            originalDate: new Date(quiz.attempt_date),
+            question_count: quiz.question_count,
+            date_assigned: new Date(quiz.attempt_date).toLocaleDateString(),
+            original_date: new Date(quiz.attempt_date),
             score: quiz.total_score_percentage,
             remarks: quiz.remarks,
           }));
@@ -108,17 +112,17 @@ export default {
 
           this.quizzes = data.quizzes.map((quiz) => ({
             id: quiz.id,
-            subjectName: quiz.subject_name,
-            chapterName: quiz.chapter_name,
-            chapterDescription: quiz.chapter_description,
-            questionCount: quiz.question_count,
+            subject_name: quiz.subject_name,
+            chapter_name: quiz.chapter_name,
+            chapter_description: quiz.chapter_description,
+            question_count: quiz.question_count,
             duration: quiz.time_duration,
-            dateAssigned: new Date(quiz.date_of_quiz).toLocaleDateString(),
-            originalDate: new Date(quiz.date_of_quiz),
+            date_assigned: new Date(quiz.date_of_quiz).toLocaleDateString(),
+            original_date: new Date(quiz.date_of_quiz),
           }));
         }
 
-        this.filteredQuizzes = [...this.quizzes];
+        this.filtered_quizzes = [...this.quizzes];
       } catch (err) {
         this.toast.error("Failed to fetch quizzes");
       } finally {
@@ -126,131 +130,131 @@ export default {
       }
     },
 
-    applyFilters(filters) {
-      this.activeFilters = filters;
-      this.applyAllFilters();
+    apply_filters(filters) {
+      this.active_filters = filters;
+      this.apply_filters_func();
     },
 
-    resetFilters() {
-      this.activeFilters = null;
-      this.searchQuery = "";
-      this.applyAllFilters();
+    reset_filters() {
+      this.active_filters = null;
+      this.search_query = "";
+      this.apply_filters_func();
     },
 
-    goToPage(page) {
-      if (page !== "..." && page >= 1 && page <= this.totalPages) {
-        this.currentPage = page;
-        this.flippedCards.clear();
+    go_to_page(page) {
+      if (page !== "..." && page >= 1 && page <= this.find_total_pages_func) {
+        this.current_page = page;
+        this.flipped_cards.clear();
       }
     },
 
-    nextPage() {
-      if (this.currentPage < this.totalPages) {
-        this.currentPage++;
-        this.flippedCards.clear();
+    go_to_next_page() {
+      if (this.current_page < this.find_total_pages_func) {
+        this.current_page++;
+        this.flipped_cards.clear();
       }
     },
 
-    prevPage() {
-      if (this.currentPage > 1) {
-        this.currentPage--;
-        this.flippedCards.clear();
+    go_to_prev_page() {
+      if (this.current_page > 1) {
+        this.current_page--;
+        this.flipped_cards.clear();
       }
     },
 
-    toggleFlip(quizIndex) {
-      if (this.flippedCards.has(quizIndex)) {
-        this.flippedCards.delete(quizIndex);
+    toggle_flip(quizIndex) {
+      if (this.flipped_cards.has(quizIndex)) {
+        this.flipped_cards.delete(quizIndex);
       } else {
-        this.flippedCards.add(quizIndex);
+        this.flipped_cards.add(quizIndex);
       }
     },
 
-    applySearch(query) {
-      this.searchQuery = query;
-      this.currentPage = 1;
-      this.flippedCards.clear();
-      this.applyAllFilters();
+    search_filter_func(query) {
+      this.search_query = query;
+      this.current_page = 1;
+      this.flipped_cards.clear();
+      this.apply_filters_func();
     },
 
-    clearSearch() {
-      this.searchQuery = "";
-      this.currentPage = 1;
-      this.flippedCards.clear();
-      this.applyAllFilters();
+    clear_filter_func() {
+      this.search_query = "";
+      this.current_page = 1;
+      this.flipped_cards.clear();
+      this.apply_filters_func();
     },
 
-    applyAllFilters() {
+    apply_filters_func() {
       let filtered = [...this.quizzes];
-      if (this.searchQuery.trim()) {
-        const query = this.searchQuery.toLowerCase().trim();
+      if (this.search_query.trim()) {
+        const query = this.search_query.toLowerCase().trim();
         filtered = filtered.filter(
           (quiz) =>
-            quiz.subjectName.toLowerCase().includes(query) ||
-            quiz.chapterName.toLowerCase().includes(query)
+            quiz.subject_name.toLowerCase().includes(query) ||
+            quiz.chapter_name.toLowerCase().includes(query)
         );
       }
 
-      if (this.activeFilters) {
+      if (this.active_filters) {
         filtered = filtered.filter((quiz) => {
           if (
-            this.activeFilters.questionCount.min !== null &&
-            quiz.questionCount < this.activeFilters.questionCount.min
+            this.active_filters.question_count.min !== null &&
+            quiz.question_count < this.active_filters.question_count.min
           ) {
             return false;
           }
 
           if (
-            this.activeFilters.questionCount.max !== null &&
-            quiz.questionCount > this.activeFilters.questionCount.max
+            this.active_filters.question_count.max !== null &&
+            quiz.question_count > this.active_filters.question_count.max
           ) {
             return false;
           }
 
           if (
-            this.activeFilters.duration.min !== null &&
-            quiz.duration < this.activeFilters.duration.min
+            this.active_filters.duration.min !== null &&
+            quiz.duration < this.active_filters.duration.min
           ) {
             return false;
           }
 
           if (
-            this.activeFilters.duration.max !== null &&
-            quiz.duration > this.activeFilters.duration.max
+            this.active_filters.duration.max !== null &&
+            quiz.duration > this.active_filters.duration.max
           ) {
             return false;
           }
 
-          if (this.activeFilters.dateRange.start) {
-            const startDate = new Date(this.activeFilters.dateRange.start);
-            if (quiz.originalDate < startDate) {
+          if (this.active_filters.date_range.start) {
+            const start_date = new Date(this.active_filters.date_range.start);
+            if (quiz.original_date < start_date) {
               return false;
             }
           }
 
-          if (this.activeFilters.dateRange.end) {
-            const endDate = new Date(this.activeFilters.dateRange.end);
-            if (quiz.originalDate > endDate) {
+          if (this.active_filters.date_range.end) {
+            const end_date = new Date(this.active_filters.date_range.end);
+            if (quiz.original_date > end_date) {
               return false;
             }
           }
           return true;
         });
       }
-      this.filteredQuizzes = filtered;
+      this.filtered_quizzes = filtered;
     },
 
-    startQuiz(quizId) {
-      this.$router.push(`/quiz/${quizId}`);
+    start_quiz(quiz_id) {
+      this.$router.push(`/quiz/${quiz_id}`);
     },
 
-    reviewQuiz(quizId) {
-      this.$router.push(`/quiz-summary/${quizId}`);
+    review_quiz(quiz_id) {
+      this.$router.push(`/quiz-summary/${quiz_id}`);
     },
   },
 
   mounted() {
-    this.fetchQuizzes();
+    this.fetch_quiz_func();
   },
 };
 </script>
@@ -259,29 +263,29 @@ export default {
   <div class="quiz-list">
     <div v-if="loading" class="loading">Loading quizzes...</div>
     <div v-else-if="quizzes.length === 0" class="no-quizzes">
-      No {{ isCompleted ? "completed" : "assigned" }} quizzes available
+      No {{ is_completed ? "completed" : "assigned" }} quizzes available
     </div>
 
     <div v-else class="quiz-flex">
       <div
-        v-for="(quiz, index) in paginatedQuizzes"
+        v-for="(quiz, index) in get_paginated_quizzes_func"
         :key="index"
         class="quiz-item"
-        :class="{ flipped: flippedCards.has(index) }"
-        @click="toggleFlip(index)"
+        :class="{ flipped: flipped_cards.has(index) }"
+        @click="toggle_flip(index)"
       >
         <div class="quiz-card-inner">
           <div class="quiz-card-front">
-            <h2>{{ quiz.subjectName }} - {{ quiz.chapterName }}</h2>
-            <div v-if="!isCompleted" class="quiz-details">
-              <p><strong>Questions:</strong> {{ quiz.questionCount }}</p>
+            <h2>{{ quiz.subject_name }} - {{ quiz.chapter_name }}</h2>
+            <div v-if="!is_completed" class="quiz-details">
+              <p><strong>Questions:</strong> {{ quiz.question_count }}</p>
               <p><strong>Duration:</strong> {{ quiz.duration }} minutes</p>
-              <p><strong>Assigned:</strong> {{ quiz.dateAssigned }}</p>
+              <p><strong>Assigned:</strong> {{ quiz.date_assigned }}</p>
             </div>
-            <div v-if="isCompleted" class="quiz-details">
-              <p><strong>Total Questions:</strong> {{ quiz.questionCount }}</p>
+            <div v-if="is_completed" class="quiz-details">
+              <p><strong>Total Questions:</strong> {{ quiz.question_count }}</p>
               <p><strong>Time taken:</strong> {{ quiz.duration }} minutes</p>
-              <p><strong>Attempted on:</strong> {{ quiz.dateAssigned }}</p>
+              <p><strong>Attempted on:</strong> {{ quiz.date_assigned }}</p>
               <div class="progress">
                 <div
                   class="progress-bar bg-success"
@@ -298,26 +302,26 @@ export default {
           </div>
 
           <div class="quiz-card-back">
-            <h2>{{ quiz.subjectName }} - {{ quiz.chapterName }}</h2>
+            <h2>{{ quiz.subject_name }} - {{ quiz.chapter_name }}</h2>
             <div class="quiz-details">
-              <p v-if="!isCompleted">
+              <p v-if="!is_completed">
                 <strong>Chapter Description:</strong>
-                {{ quiz.chapterDescription }}
+                {{ quiz.chapter_description }}
               </p>
               <button
-                v-if="!isCompleted"
+                v-if="!is_completed"
                 class="back-btn"
-                @click="startQuiz(quiz.id)"
+                @click="start_quiz(quiz.id)"
               >
                 Start Quiz
               </button>
-              <p v-if="isCompleted">
+              <p v-if="is_completed">
                 <strong>Remarks:</strong> {{ quiz.remarks }}
               </p>
               <button
-                v-if="isCompleted"
+                v-if="is_completed"
                 class="back-btn"
-                @click="reviewQuiz(quiz.id)"
+                @click="review_quiz(quiz.id)"
               >
                 Review Quiz
               </button>
@@ -328,12 +332,12 @@ export default {
     </div>
 
     <div class="pagination-container">
-      <div v-if="totalPages > 1" class="pagination">
+      <div v-if="find_total_pages_func > 1" class="pagination">
         <button
-          @click="prevPage"
-          :disabled="currentPage === 1"
+          @click="go_to_prev_page"
+          :disabled="current_page === 1"
           class="pagination-btn"
-          :class="{ disabled: currentPage === 1 }"
+          :class="{ disabled: current_page === 1 }"
         >
           <svg
             width="16"
@@ -355,12 +359,12 @@ export default {
 
         <div class="page-numbers">
           <button
-            v-for="page in pageNumbers"
+            v-for="page in page_numbers"
             :key="page"
-            @click="goToPage(page)"
+            @click="go_to_page(page)"
             class="page-btn"
             :class="{
-              active: page === currentPage,
+              active: page === current_page,
               dots: page === '...',
             }"
             :disabled="page === '...'"
@@ -370,10 +374,10 @@ export default {
         </div>
 
         <button
-          @click="nextPage"
-          :disabled="currentPage === totalPages"
+          @click="go_to_next_page"
+          :disabled="current_page === find_total_pages_func"
           class="pagination-btn"
-          :class="{ disabled: currentPage === totalPages }"
+          :class="{ disabled: current_page === find_total_pages_func }"
         >
           Next
           <svg
@@ -395,8 +399,8 @@ export default {
       </div>
 
       <div class="page-info">
-        Showing {{ (currentPage - 1) * itemsPerPage + 1 }} to
-        {{ Math.min(currentPage * itemsPerPage, quizzes.length) }} of
+        Showing {{ (current_page - 1) * cards_per_page + 1 }} to
+        {{ Math.min(current_page * cards_per_page, quizzes.length) }} of
         {{ quizzes.length }} quizzes
       </div>
     </div>

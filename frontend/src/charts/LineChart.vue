@@ -9,48 +9,48 @@ Chart.register(...registerables);
 export default {
   name: "LineChart",
   props: {
-    authToken: {
+    token: {
       type: String,
       required: true,
     },
   },
   setup(props) {
     const toast = useToast();
-    const showFilterBox = ref(false);
-    const selectedSubject = ref("All Subjects");
-    const dateRange = ref({ start: "", end: "" });
-    const subjectHover = ref(false);
-    const subjectPopupHover = ref(false);
-    const dateHover = ref(false);
-    const datePopupHover = ref(false);
-    const dateInputFocused = ref(false);
-    const chartCanvas = ref(null);
+    const show_filter_box = ref(false);
+    const selected_subject = ref("All Subjects");
+    const date_range = ref({ start: "", end: "" });
+    const subject_hover = ref(false);
+    const subject_popup_hover = ref(false);
+    const date_hover = ref(false);
+    const date_popup_hover = ref(false);
+    const date_input_focused = ref(false);
+    const chart_canvas = ref(null);
     let chart = null;
 
     const loading = ref(true);
-    const quizData = ref([]);
+    const quiz_data = ref([]);
     const subjects = ref(["All Subjects"]);
 
-    const fetchQuizData = async () => {
+    const fetch_completed_quizzes = async () => {
       loading.value = true;
       try {
         const { data } = await axios.get(
           "http://127.0.0.1:5000/completed-quizzes",
           {
             headers: {
-              Authorization: `Bearer ${props.authToken}`,
+              Authorization: `Bearer ${props.token}`,
             },
           }
         );
-        quizData.value = data.completed_quizzes || [];
+        quiz_data.value = data.completed_quizzes || [];
 
-        const subjectSet = new Set(["All Subjects"]);
+        const subject_set = new Set(["All Subjects"]);
 
-        quizData.value.forEach((q) => {
-          subjectSet.add(q.subject);
+        quiz_data.value.forEach((q) => {
+          subject_set.add(q.subject);
         });
 
-        subjects.value = Array.from(subjectSet);
+        subjects.value = Array.from(subject_set);
       } catch (e) {
         toast.error("Error loading chart data");
       } finally {
@@ -58,52 +58,53 @@ export default {
       }
     };
 
-    const selectSubject = (subject) => {
-      selectedSubject.value = subject;
-      subjectHover.value = false;
-      subjectPopupHover.value = false;
-      updateChart();
+    const select_subject = (subject) => {
+      selected_subject.value = subject;
+      subject_hover.value = false;
+      subject_popup_hover.value = false;
+      update_chart();
     };
 
-    const onDateInput = (type, e) => {
-      dateRange.value[type] = e.target.value;
-      updateChart();
+    const update_date_filter = (type, e) => {
+      date_range.value[type] = e.target.value;
+      update_chart();
     };
 
-    const clearDate = (e) => {
+    const clear_date_range = (e) => {
       e.stopPropagation();
-      dateRange.value.start = "";
-      dateRange.value.end = "";
-      updateChart();
+      date_range.value.start = "";
+      date_range.value.end = "";
+      update_chart();
     };
 
-    const showDatePopup = computed(
-      () => dateHover.value || datePopupHover.value || dateInputFocused.value
+    const show_date_popup = computed(
+      () =>
+        date_hover.value || date_popup_hover.value || date_input_focused.value
     );
 
-    const getFilteredQuizData = () => {
-      let filtered = [...quizData.value];
+    const apply_filters = () => {
+      let filtered = [...quiz_data.value];
 
-      if (selectedSubject.value !== "All Subjects") {
+      if (selected_subject.value !== "All Subjects") {
         filtered = filtered.filter(
-          (quiz) => quiz.subject === selectedSubject.value
+          (quiz) => quiz.subject === selected_subject.value
         );
       }
 
-      if (dateRange.value.start || dateRange.value.end) {
+      if (date_range.value.start || date_range.value.end) {
         filtered = filtered.filter((quiz) => {
-          const quizDate = new Date(quiz.attempt_date);
+          const attempt_date = new Date(quiz.attempt_date);
 
-          const startDate = dateRange.value.start
-            ? new Date(dateRange.value.start)
+          const start_date = date_range.value.start
+            ? new Date(date_range.value.start)
             : null;
 
-          const endDate = dateRange.value.end
-            ? new Date(dateRange.value.end)
+          const end_date = date_range.value.end
+            ? new Date(date_range.value.end)
             : null;
 
-          if (startDate && quizDate < startDate) return false;
-          if (endDate && quizDate > endDate) return false;
+          if (start_date && attempt_date < start_date) return false;
+          if (end_date && attempt_date > end_date) return false;
           return true;
         });
       }
@@ -115,10 +116,10 @@ export default {
       return sorted;
     };
 
-    const createChart = () => {
-      const filteredData = getFilteredQuizData();
+    const create_chart = () => {
+      const filtered_data = apply_filters();
 
-      if (!chartCanvas.value || filteredData.length === 0) {
+      if (!chart_canvas.value || filtered_data.length === 0) {
         toast.error("No data available");
         return;
       }
@@ -127,10 +128,10 @@ export default {
         chart.destroy();
       }
 
-      const ctx = chartCanvas.value.getContext("2d");
+      const ctx = chart_canvas.value.getContext("2d");
 
-      const chartData = {
-        labels: filteredData.map((quiz) => {
+      const chart_data = {
+        labels: filtered_data.map((quiz) => {
           const date = new Date(quiz.attempt_date);
           return date.toLocaleDateString("en-US", {
             month: "short",
@@ -140,7 +141,7 @@ export default {
         datasets: [
           {
             label: "Quiz Scores",
-            data: filteredData.map((quiz) => {
+            data: filtered_data.map((quiz) => {
               return quiz.total_score_percentage;
             }),
             borderColor: "#93c5fd",
@@ -159,7 +160,7 @@ export default {
 
       chart = new Chart(ctx, {
         type: "line",
-        data: chartData,
+        data: chart_data,
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -182,7 +183,7 @@ export default {
               callbacks: {
                 title: function (context) {
                   const index = context[0].dataIndex;
-                  const quiz = filteredData[index];
+                  const quiz = filtered_data[index];
                   return `${quiz.subject} - ${new Date(
                     quiz.attempt_date
                   ).toLocaleDateString()}`;
@@ -231,15 +232,15 @@ export default {
       });
     };
 
-    const updateChart = () => {
-      if (chartCanvas.value && getFilteredQuizData().length > 0) createChart();
+    const update_chart = () => {
+      if (chart_canvas.value && apply_filters().length > 0) create_chart();
     };
 
     onMounted(async () => {
-      await fetchQuizData();
+      await fetch_completed_quizzes();
       await new Promise((resolve) => setTimeout(resolve, 100));
-      if (chartCanvas.value && getFilteredQuizData().length > 0) {
-        createChart();
+      if (chart_canvas.value && apply_filters().length > 0) {
+        create_chart();
       }
     });
 
@@ -247,33 +248,29 @@ export default {
       if (chart) chart.destroy();
     });
 
-    watch(quizData, () => {
-      if (
-        !loading.value &&
-        chartCanvas.value &&
-        getFilteredQuizData().length > 0
-      )
-        createChart();
+    watch(quiz_data, () => {
+      if (!loading.value && chart_canvas.value && apply_filters().length > 0)
+        create_chart();
     });
 
     return {
-      showFilterBox,
-      selectedSubject,
-      dateRange,
+      show_filter_box,
+      selected_subject,
+      date_range,
       subjects,
-      selectSubject,
-      onDateInput,
-      clearDate,
-      subjectHover,
-      subjectPopupHover,
-      dateHover,
-      datePopupHover,
-      dateInputFocused,
-      showDatePopup,
-      chartCanvas,
+      select_subject,
+      update_date_filter,
+      clear_date_range,
+      subject_hover,
+      subject_popup_hover,
+      date_hover,
+      date_popup_hover,
+      date_input_focused,
+      show_date_popup,
+      chart_canvas,
       loading,
       toast,
-      quizData,
+      quiz_data,
     };
   },
 };
@@ -285,38 +282,38 @@ export default {
       <div class="filter-container">
         <button
           class="filter-btn"
-          @click="showFilterBox = !showFilterBox"
-          :class="{ active: showFilterBox }"
+          @click="show_filter_box = !show_filter_box"
+          :class="{ active: show_filter_box }"
         >
-          <span class="tag">{{ selectedSubject }}</span>
+          <span class="tag">{{ selected_subject }}</span>
           <span class="tag">
-            <template v-if="dateRange.start || dateRange.end">
-              {{ dateRange.start ? dateRange.start : "..." }} to
-              {{ dateRange.end ? dateRange.end : "..." }}
+            <template v-if="date_range.start || date_range.end">
+              {{ date_range.start ? date_range.start : "..." }} to
+              {{ date_range.end ? date_range.end : "..." }}
             </template>
             <template v-else> All Dates </template>
           </span>
         </button>
-        <div v-if="showFilterBox" class="filter-dropdown">
+        <div v-if="show_filter_box" class="filter-dropdown">
           <div class="filter-labels-vertical">
             <div
               class="filter-label clickable"
-              @mouseenter="subjectHover = true"
-              @mouseleave="subjectHover = false"
+              @mouseenter="subject_hover = true"
+              @mouseleave="subject_hover = false"
             >
               Subject
               <div
-                v-if="subjectHover || subjectPopupHover"
+                v-if="subject_hover || subject_popup_hover"
                 class="subject-dropdown floating-dropdown right-align"
-                @mouseenter="subjectPopupHover = true"
-                @mouseleave="subjectPopupHover = false"
+                @mouseenter="subject_popup_hover = true"
+                @mouseleave="subject_popup_hover = false"
               >
                 <div
                   v-for="subject in subjects"
                   :key="subject"
                   class="dropdown-option"
-                  @click="selectSubject(subject)"
-                  :class="{ selected: selectedSubject === subject }"
+                  @click="select_subject(subject)"
+                  :class="{ selected: selected_subject === subject }"
                 >
                   <span class="subject-name">{{ subject }}</span>
                 </div>
@@ -325,38 +322,38 @@ export default {
             <div class="vertical-divider-horizontal"></div>
             <div
               class="filter-label clickable"
-              @mouseenter="dateHover = true"
-              @mouseleave="dateHover = false"
+              @mouseenter="date_hover = true"
+              @mouseleave="date_hover = false"
             >
               Date
               <div
-                v-if="showDatePopup"
+                v-if="show_date_popup"
                 class="date-input-hover right-align"
-                @mouseenter="datePopupHover = true"
-                @mouseleave="datePopupHover = false"
+                @mouseenter="date_popup_hover = true"
+                @mouseleave="date_popup_hover = false"
               >
                 <div class="date-range-label">Start Date</div>
                 <input
                   type="date"
                   class="date-input"
-                  :value="dateRange.start"
-                  @input="onDateInput('start', $event)"
-                  @focus="dateInputFocused = true"
-                  @blur="dateInputFocused = false"
+                  :value="date_range.start"
+                  @input="update_date_filter('start', $event)"
+                  @focus="date_input_focused = true"
+                  @blur="date_input_focused = false"
                 />
                 <div class="date-range-label">End Date</div>
                 <input
                   type="date"
                   class="date-input"
-                  :value="dateRange.end"
-                  @input="onDateInput('end', $event)"
-                  @focus="dateInputFocused = true"
-                  @blur="dateInputFocused = false"
+                  :value="date_range.end"
+                  @input="update_date_filter('end', $event)"
+                  @focus="date_input_focused = true"
+                  @blur="date_input_focused = false"
                 />
                 <button
-                  v-if="dateRange.start || dateRange.end"
+                  v-if="date_range.start || date_range.end"
                   class="clear-date"
-                  @click="clearDate"
+                  @click="clear_date_range"
                 >
                   x
                 </button>
@@ -368,10 +365,10 @@ export default {
     </div>
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="quizData.length === 0" class="chart-no-data">
+      <div v-else-if="quiz_data.length === 0" class="chart-no-data">
         No quizzes attempted
       </div>
-      <canvas v-else ref="chartCanvas" class="chart"></canvas>
+      <canvas v-else ref="chart_canvas" class="chart"></canvas>
     </div>
   </div>
 </template>

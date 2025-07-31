@@ -1,7 +1,7 @@
 <script>
 import { useToast } from "vue-toastification";
-import { useRouter } from "vue-router";
 import studentList from "../components/studentList.vue";
+import { useRouter } from "vue-router";
 
 export default {
   name: "manageStudents",
@@ -18,7 +18,7 @@ export default {
   },
 
   methods: {
-    handleBack() {
+    navigate_back() {
       this.toast.success("Going back to Dashboard");
       this.router.push("/admin-dashboard");
     },
@@ -31,7 +31,9 @@ export default {
     <div class="table-header">
       <h1 class="admin-title">Student Management</h1>
       <div class="button-list">
-        <button class="add-btn" @click="handleBack">← Back to Dashboard</button>
+        <button class="add-btn" @click="navigate_back">
+          ← Back to Dashboard
+        </button>
       </div>
     </div>
     <studentList />

@@ -6,24 +6,24 @@ import { useToast } from "vue-toastification";
 export default {
   name: "PieChart",
   props: {
-    quizData: {
+    quiz_data: {
       type: Array,
       default: () => [],
     },
   },
   setup(props) {
-    const chartCanvas = ref(null);
+    const chart_canvas = ref(null);
     const chart = ref(null);
     const loading = ref(true);
     const toast = useToast();
 
-    const createChart = async () => {
-      if (!chartCanvas.value) {
+    const create_chart = async () => {
+      if (!chart_canvas.value) {
         toast.error("Canvas not ready, waiting...");
         return;
       }
 
-      if (props.quizData.length === 0) {
+      if (props.quiz_data.length === 0) {
         toast.error("No data available");
         return;
       }
@@ -32,28 +32,28 @@ export default {
         chart.value.destroy();
       }
 
-      const ctx = chartCanvas.value.getContext("2d");
+      const ctx = chart_canvas.value.getContext("2d");
 
-      const correctAnswers = props.quizData.filter(
+      const correct_answers = props.quiz_data.filter(
         (item) => item.is_correct === true
       ).length;
 
-      const skippedAnswers = props.quizData.filter(
+      const skipped_questions = props.quiz_data.filter(
         (item) => item.is_correct === null
       ).length;
 
-      const incorrectAnswers = props.quizData.filter(
+      const incorrect_answers = props.quiz_data.filter(
         (item) => item.is_correct === false
       ).length;
 
-      const totalQuestions = props.quizData.length;
+      const total_questions = props.quiz_data.length;
 
-      const chartData = {
+      const chart_data = {
         labels: ["Correct", "Incorrect", "Skipped"],
         datasets: [
           {
             label: "Quiz Results",
-            data: [correctAnswers, incorrectAnswers, skippedAnswers],
+            data: [correct_answers, incorrect_answers, skipped_questions],
             backgroundColor: [
               "rgba(34, 197, 94, 0.8)",
               "rgba(239, 68, 68, 0.8)",
@@ -72,7 +72,7 @@ export default {
       try {
         chart.value = new Chart(ctx, {
           type: "pie",
-          data: chartData,
+          data: chart_data,
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -88,7 +88,7 @@ export default {
               },
               title: {
                 display: true,
-                text: `Quiz Performance - ${correctAnswers}/${totalQuestions} Correct`,
+                text: `Quiz Performance - ${correct_answers}/${total_questions} Correct`,
                 color: "#ffffff",
                 font: { size: 16, weight: "bold" },
               },
@@ -129,21 +129,21 @@ export default {
       }
     };
 
-    const updateChart = async () => {
-      if (props.quizData.length > 0) {
+    const update_chart = async () => {
+      if (props.quiz_data.length > 0) {
         loading.value = false;
         await nextTick();
-        await createChart();
+        await create_chart();
       }
     };
 
-    watch(() => props.quizData, updateChart, { deep: true });
+    watch(() => props.quiz_data, update_chart, { deep: true });
 
     onMounted(async () => {
-      if (props.quizData.length > 0) {
+      if (props.quiz_data.length > 0) {
         loading.value = false;
         await nextTick();
-        await createChart();
+        await create_chart();
       } else {
         loading.value = false;
       }
@@ -154,7 +154,7 @@ export default {
     });
 
     return {
-      chartCanvas,
+      chart_canvas,
       loading,
       toast,
     };
@@ -166,10 +166,10 @@ export default {
   <div class="chart-container">
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="quizData.length === 0" class="chart-no-data">
+      <div v-else-if="quiz_data.length === 0" class="chart-no-data">
         No quiz data available
       </div>
-      <canvas v-else ref="chartCanvas" class="chart"></canvas>
+      <canvas v-else ref="chart_canvas" class="chart"></canvas>
     </div>
   </div>
 </template>

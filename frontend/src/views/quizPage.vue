@@ -9,15 +9,15 @@ export default {
 
   setup() {
     const route = useRoute();
-    const quizId = computed(() => route.params.quizId);
-    return { quizId };
+    const quiz_id = computed(() => route.params.quiz_id);
+    return { quiz_id };
   },
 };
 </script>
 
 <template>
   <div class="quiz-page">
-    <quizComponent :quizId="quizId" />
+    <quizComponent :quiz_id="quiz_id" />
   </div>
 </template>
 

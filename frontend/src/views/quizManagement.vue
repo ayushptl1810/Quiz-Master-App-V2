@@ -1,6 +1,6 @@
 <script>
-import { ref, computed } from "vue";
-import { useRoute } from "vue-router";
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import quizTable from "../components/quizTable.vue";
 
@@ -10,18 +10,19 @@ export default {
 
   setup() {
     const route = useRoute();
+    const router = useRouter();
     const toast = useToast();
-    const chapterName = computed(() => route.params.chapterName);
+    const chapter_name = computed(() => route.params.chapter_name);
 
-    function handleBack() {
-      route.push("/admin-dashboard");
+    function navigate_back() {
+      router.push("/admin-dashboard");
       toast.success("Going back to Dashboard");
     }
 
     return {
-      chapterName,
+      chapter_name,
       route,
-      handleBack,
+      navigate_back,
     };
   },
 };
@@ -32,9 +33,11 @@ export default {
     <div class="table-header">
       <h1 class="admin-title">Quiz Management</h1>
       <div class="button-list">
-        <button class="add-btn" @click="handleBack">← Back to Dashboard</button>
+        <button class="add-btn" @click="navigate_back">
+          ← Back to Dashboard
+        </button>
       </div>
     </div>
-    <quizTable :chapterName="chapterName" />
+    <quizTable :chapter_name="chapter_name" />
   </div>
 </template>

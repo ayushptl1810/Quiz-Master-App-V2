@@ -11,34 +11,38 @@ export default {
   },
 
   setup() {
-    const showLogin = ref(true);
-    const transitionName = ref("slide-left");
+    const show_login = ref(true);
+    const transition_name = ref("slide-left");
 
-    watch(showLogin, (newVal, oldVal) => {
+    watch(show_login, (newVal, oldVal) => {
       if (oldVal === true && newVal === false) {
-        transitionName.value = "slide-right";
+        transition_name.value = "slide-right";
       } else if (oldVal === false && newVal === true) {
-        transitionName.value = "slide-left";
+        transition_name.value = "slide-left";
       }
     });
 
-    function togglePage() {
-      showLogin.value = !showLogin.value;
+    function toggle_login_register() {
+      show_login.value = !show_login.value;
     }
 
     return {
-      showLogin,
-      transitionName,
-      togglePage,
+      show_login,
+      transition_name,
+      toggle_login_register,
     };
   },
 };
 </script>
 
 <template>
-  <transition :name="transitionName">
-    <LoginPage v-if="showLogin" :switchPage="togglePage" key="login" />
-    <RegisterPage v-else :switchPage="togglePage" key="register" />
+  <transition :name="transition_name">
+    <LoginPage
+      v-if="show_login"
+      :switch_page="toggle_login_register"
+      key="login"
+    />
+    <RegisterPage v-else :switch_page="toggle_login_register" key="register" />
   </transition>
 </template>
 

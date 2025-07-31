@@ -1,6 +1,7 @@
 <script>
 import axios from "axios";
 import { useToast } from "vue-toastification";
+import { useRouter } from "vue-router";
 
 export default {
   name: "adminList",
@@ -8,110 +9,114 @@ export default {
     return {
       subjects: [],
       loading: false,
-      toggledSubjects: new Set(),
+      toggled_subjects: new Set(),
       toast: useToast(),
+      router: useRouter(),
 
-      showChapterModal: false,
-      isEditChapter: false,
-      chapterForm: {
+      show_chapter_modal: false,
+      is_edit_chapter: false,
+      chapter_form: {
         chapter_name: "",
         chapter_description: "",
         subject_name: "",
       },
-      originalChapterName: "",
+      original_chapter_name: "",
 
-      showSubjectModal: false,
-      isEditSubject: false,
-      subjectForm: {
+      show_subject_modal: false,
+      is_edit_subject: false,
+      subject_form: {
         subject_name: "",
         subject_description: "",
       },
-      originalSubjectName: "",
+      original_subject_name: "",
     };
   },
 
   methods: {
-    toggleSubject(subjectName) {
-      if (this.toggledSubjects.has(subjectName)) {
-        this.toggledSubjects.delete(subjectName);
+    toggle_subject_func(subject_name) {
+      if (this.toggled_subjects.has(subject_name)) {
+        this.toggled_subjects.delete(subject_name);
       } else {
-        this.toggledSubjects.add(subjectName);
+        this.toggled_subjects.add(subject_name);
       }
     },
 
-    handleEditChapter(chapter) {
-      this.isEditChapter = true;
+    edit_chapter_func(chapter) {
+      this.is_edit_chapter = true;
 
-      this.chapterForm = {
+      this.chapter_form = {
         chapter_name: chapter.chapter_name,
         chapter_description: chapter.chapter_description,
         subject_name: chapter.subject_name,
       };
 
-      this.originalChapterName = chapter.chapter_name;
-      this.showChapterModal = true;
+      this.original_chapter_name = chapter.chapter_name;
+      this.show_chapter_modal = true;
     },
 
-    handleAddChapter(subjectName) {
-      this.isEditChapter = false;
+    add_chapter_func(subject_name) {
+      this.is_edit_chapter = false;
 
-      this.chapterForm = {
+      this.chapter_form = {
         chapter_name: "",
         chapter_description: "",
-        subject_name: subjectName,
+        subject_name: subject_name,
       };
 
-      this.originalChapterName = "";
-      this.showChapterModal = true;
+      this.original_chapter_name = "";
+      this.show_chapter_modal = true;
     },
 
-    closeChapterModal() {
-      this.showChapterModal = false;
+    close_chapter_modal() {
+      this.show_chapter_modal = false;
     },
 
-    handleAddSubject() {
-      this.showSubjectModal = true;
+    add_subject_func() {
+      this.show_subject_modal = true;
 
-      this.isEditSubject = false;
-      this.subjectForm = {
+      this.is_edit_subject = false;
+      this.subject_form = {
         subject_name: "",
         subject_description: "",
       };
 
-      this.originalSubjectName = "";
+      this.original_subject_name = "";
     },
 
-    handleEditSubject(subject) {
-      this.isEditSubject = true;
+    edit_subject_func(subject) {
+      this.is_edit_subject = true;
 
-      this.subjectForm = {
+      this.subject_form = {
         subject_name: subject.subject_name,
         subject_description: subject.subject_description,
       };
 
-      this.originalSubjectName = subject.subject_name;
-      this.showSubjectModal = true;
+      this.original_subject_name = subject.subject_name;
+      this.show_subject_modal = true;
     },
 
-    closeSubjectModal() {
-      this.showSubjectModal = false;
+    close_subject_modal() {
+      this.show_subject_modal = false;
     },
 
-    async handleDeleteSubject(subject_id) {
+    async delete_subject_func(subject_id) {
       if (confirm(`Are you sure you want to delete subject: ${subject_id}?`)) {
         this.loading = true;
 
         try {
           const token = localStorage.getItem("token");
-          axios.delete(`http://127.0.0.1:5000/delete-subject/${subject_id}`, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          });
+          await axios.delete(
+            `http://127.0.0.1:5000/delete-subject/${subject_id}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
 
           this.toast.success("Subject deleted successfully");
           this.$emit("data-updated");
-          this.getSubjects();
+          await this.fetch_subjects();
         } catch (error) {
           this.toast.error("Failed to delete subject");
         } finally {
@@ -120,7 +125,7 @@ export default {
       }
     },
 
-    async getSubjects() {
+    async fetch_subjects() {
       this.loading = true;
       try {
         const token = localStorage.getItem("token");
@@ -133,7 +138,7 @@ export default {
           }
         );
 
-        this.subjects = data;
+        this.subjects = [...data];
       } catch (error) {
         this.toast.error("Error fetching details");
       } finally {
@@ -141,23 +146,23 @@ export default {
       }
     },
 
-    async submitSubjectForm() {
+    async submit_subject_form() {
       const token = localStorage.getItem("token");
-      if (this.isEditSubject) {
+      if (this.is_edit_subject) {
         this.loading = true;
 
         try {
           const { data } = await axios.put(
             `http://127.0.0.1:5000/edit-subject/${encodeURIComponent(
-              this.originalSubjectName
+              this.original_subject_name
             )}`,
-            this.subjectForm,
+            this.subject_form,
             {
               headers: { Authorization: `Bearer ${token}` },
             }
           );
 
-          this.getSubjects();
+          this.fetch_subjects();
           this.toast.success("Subject updated successfully");
         } catch (error) {
           this.toast.error("Failed to update subject");
@@ -170,13 +175,13 @@ export default {
         try {
           await axios.post(
             `http://127.0.0.1:5000/add-subject`,
-            this.subjectForm,
+            this.subject_form,
             {
               headers: { Authorization: `Bearer ${token}` },
             }
           );
 
-          this.getSubjects();
+          this.fetch_subjects();
           this.toast.success("Subject added successfully");
         } catch (error) {
           this.toast.error("Failed to add subject");
@@ -184,27 +189,27 @@ export default {
           this.loading = false;
         }
       }
-      this.showSubjectModal = false;
+      this.show_subject_modal = false;
       this.$emit("data-updated");
     },
 
-    async submitChapterForm() {
+    async submit_chapter_form() {
       const token = localStorage.getItem("token");
-      if (this.isEditChapter) {
+      if (this.is_edit_chapter) {
         this.loading = true;
 
         try {
           const { data } = await axios.put(
             `http://127.0.0.1:5000/edit-chapter/${encodeURIComponent(
-              this.originalChapterName
+              this.original_chapter_name
             )}`,
-            this.chapterForm,
+            this.chapter_form,
             {
               headers: { Authorization: `Bearer ${token}` },
             }
           );
 
-          this.getSubjects();
+          this.fetch_subjects();
           this.toast.success("Chapter updated successfully");
         } catch (error) {
           this.toast.error("Failed to update chapter");
@@ -217,12 +222,12 @@ export default {
         try {
           await axios.post(
             `http://127.0.0.1:5000/add-chapter`,
-            this.chapterForm,
+            this.chapter_form,
             {
               headers: { Authorization: `Bearer ${token}` },
             }
           );
-          this.getSubjects();
+          this.fetch_subjects();
           this.toast.success("Chapter added successfully");
         } catch (error) {
           this.toast.error("Failed to add chapter");
@@ -230,11 +235,11 @@ export default {
           this.loading = false;
         }
       }
-      this.showChapterModal = false;
+      this.show_chapter_modal = false;
       this.$emit("data-updated");
     },
 
-    async handleDeleteChapter(chapter_id) {
+    async delete_chapter_func(chapter_id) {
       if (confirm(`Are you sure you want to delete chapter: ${chapter_id}?`)) {
         this.loading = true;
 
@@ -251,7 +256,7 @@ export default {
 
           this.toast.success("Chapter deleted successfully");
           this.$emit("data-updated");
-          this.getSubjects();
+          this.fetch_subjects();
         } catch (error) {
           this.toast.error("Failed to delete chapter");
         } finally {
@@ -260,13 +265,13 @@ export default {
       }
     },
 
-    handleManageQuizzes(chapterName) {
-      this.$router.push(`/quiz-management/${chapterName}`);
+    manage_quizzes_func(chapter_name) {
+      this.router.push(`/quiz-management/${chapter_name}`);
     },
   },
 
   mounted() {
-    this.getSubjects();
+    this.fetch_subjects();
   },
 };
 </script>
@@ -276,7 +281,7 @@ export default {
     <div class="admin-list-header">
       <h1 class="admin-list-title">Subjects and Chapters</h1>
       <div class="header-buttons">
-        <button class="add-btn" @click.stop="handleAddSubject()">
+        <button class="add-btn" @click.stop="add_subject_func()">
           <svg
             width="18"
             height="18"
@@ -300,7 +305,10 @@ export default {
         :key="subject.subject_name"
         class="subject-block"
       >
-        <div class="subject-row" @click="toggleSubject(subject.subject_name)">
+        <div
+          class="subject-row"
+          @click="toggle_subject_func(subject.subject_name)"
+        >
           <svg
             width="24"
             height="24"
@@ -337,7 +345,7 @@ export default {
           <div class="subject-actions">
             <button
               class="action-btn edit-btn"
-              @click.stop="handleEditSubject(subject)"
+              @click.stop="edit_subject_func(subject)"
               title="Edit"
             >
               <svg
@@ -356,7 +364,7 @@ export default {
             </button>
             <button
               class="action-btn delete-btn"
-              @click.stop="handleDeleteSubject(subject.subject_name)"
+              @click.stop="delete_subject_func(subject.subject_name)"
               title="Delete"
             >
               <svg
@@ -387,7 +395,7 @@ export default {
           </div>
           <span>
             <svg
-              v-if="toggledSubjects.has(subject.subject_name)"
+              v-if="toggled_subjects.has(subject.subject_name)"
               width="22"
               height="22"
               viewBox="0 0 20 20"
@@ -411,7 +419,7 @@ export default {
         </div>
         <transition name="dropdown">
           <div
-            v-if="toggledSubjects.has(subject.subject_name)"
+            v-if="toggled_subjects.has(subject.subject_name)"
             class="chapter-dropdown"
           >
             <div
@@ -431,7 +439,7 @@ export default {
               <div class="action-btn-container">
                 <button
                   class="action-btn edit-btn"
-                  @click.stop="handleEditChapter(chapter)"
+                  @click.stop="edit_chapter_func(chapter)"
                   title="Edit"
                 >
                   <svg
@@ -450,7 +458,7 @@ export default {
                 </button>
                 <button
                   class="action-btn delete-btn"
-                  @click.stop="handleDeleteChapter(chapter.chapter_name)"
+                  @click.stop="delete_chapter_func(chapter.chapter_name)"
                   title="Delete"
                 >
                   <svg
@@ -480,7 +488,7 @@ export default {
                 </button>
                 <button
                   class="action-btn manage-btn"
-                  @click.stop="handleManageQuizzes(chapter.chapter_name)"
+                  @click.stop="manage_quizzes_func(chapter.chapter_name)"
                 >
                   Manage Quizzes
                 </button>
@@ -488,7 +496,7 @@ export default {
             </div>
             <button
               class="add-btn"
-              @click.stop="handleAddChapter(subject.subject_name)"
+              @click.stop="add_chapter_func(subject.subject_name)"
             >
               <svg
                 width="18"
@@ -513,7 +521,7 @@ export default {
       class="modal fade show modal-overlay"
       tabindex="-1"
       style="display: block"
-      v-if="showChapterModal"
+      v-if="show_chapter_modal"
     >
       <div
         class="modal-dialog modal-dialog-centered modal-dialog modal-dialog-centered-centered"
@@ -521,22 +529,22 @@ export default {
         <div class="modal-content bg-dark text-light">
           <div class="modal-header">
             <h5 class="modal-title">
-              {{ isEditChapter ? "Edit Chapter" : "Add Chapter" }}
+              {{ is_edit_chapter ? "Edit Chapter" : "Add Chapter" }}
             </h5>
             <button
               type="button"
               class="btn-close btn-close-white"
-              @click="closeChapterModal"
+              @click="close_chapter_modal"
             ></button>
           </div>
-          <form @submit.prevent="submitChapterForm">
+          <form @submit.prevent="submit_chapter_form">
             <div class="modal-body">
               <div class="form-floating mb-3">
                 <input
                   type="text"
                   class="form-control"
                   id="chapterNameInput"
-                  v-model="chapterForm.chapter_name"
+                  v-model="chapter_form.chapter_name"
                   placeholder="Chapter Name"
                   required
                 />
@@ -548,7 +556,7 @@ export default {
                 <textarea
                   class="form-control text-area"
                   id="chapterDescInput"
-                  v-model="chapterForm.chapter_description"
+                  v-model="chapter_form.chapter_description"
                   placeholder="Chapter Description"
                   style="height: 80px"
                 ></textarea>
@@ -561,12 +569,12 @@ export default {
               <button
                 type="button"
                 class="btn btn-secondary"
-                @click="closeChapterModal"
+                @click="close_chapter_modal"
               >
                 Cancel
               </button>
               <button type="submit" class="btn btn-primary">
-                {{ isEditChapter ? "Save Changes" : "Add Chapter" }}
+                {{ is_edit_chapter ? "Save Changes" : "Add Chapter" }}
               </button>
             </div>
           </form>
@@ -578,28 +586,28 @@ export default {
       class="modal fade show modal-overlay"
       tabindex="-1"
       style="display: block"
-      v-if="showSubjectModal"
+      v-if="show_subject_modal"
     >
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content bg-dark text-light">
           <div class="modal-header">
             <h5 class="modal-title">
-              {{ isEditSubject ? "Edit Subject" : "Add Subject" }}
+              {{ is_edit_subject ? "Edit Subject" : "Add Subject" }}
             </h5>
             <button
               type="button"
               class="btn-close"
-              @click="closeSubjectModal"
+              @click="close_subject_modal"
             ></button>
           </div>
-          <form @submit.prevent="submitSubjectForm">
+          <form @submit.prevent="submit_subject_form">
             <div class="modal-body">
               <div class="form-floating mb-3">
                 <input
                   type="text"
                   class="form-control"
                   id="subjectNameInput"
-                  v-model="subjectForm.subject_name"
+                  v-model="subject_form.subject_name"
                   placeholder="Subject Name"
                   required
                 />
@@ -611,7 +619,7 @@ export default {
                 <textarea
                   class="form-control text-area"
                   id="subjectDescInput"
-                  v-model="subjectForm.subject_description"
+                  v-model="subject_form.subject_description"
                   placeholder="Subject Description"
                   style="height: 80px"
                 ></textarea>
@@ -624,12 +632,12 @@ export default {
               <button
                 type="button"
                 class="btn btn-secondary"
-                @click="closeSubjectModal"
+                @click="close_subject_modal"
               >
                 Cancel
               </button>
               <button type="submit" class="btn btn-primary">
-                {{ isEditSubject ? "Save Changes" : "Add Subject" }}
+                {{ is_edit_subject ? "Save Changes" : "Add Subject" }}
               </button>
             </div>
           </form>

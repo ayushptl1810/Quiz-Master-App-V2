@@ -5,28 +5,29 @@ import { useToast } from "vue-toastification";
 export default {
   name: "quizTable",
   props: {
-    chapterName: {
+    chapter_name: {
       type: String,
       required: true,
     },
   },
   data() {
     return {
-      quizList: [],
-      showQuizModal: false,
-      isEditQuiz: false,
-      quizForm: {
+      quiz_list: [],
+      show_quiz_modal: false,
+      is_edit_quiz: false,
+      quiz_form: {
         quiz_name: "",
         date_of_quiz: "",
         time_duration: "",
         remarks: "",
       },
-      showQuestionsModal: false,
+      original_quiz_name: "",
+      show_questions_modal: false,
       questions: [],
       toast: useToast(),
-      showQuestionModal: false,
-      isEditQuestion: false,
-      questionForm: {
+      show_question_modal: false,
+      is_edit_question: false,
+      question_form: {
         question_statement: "",
         option_a: "",
         option_b: "",
@@ -34,43 +35,43 @@ export default {
         option_d: "",
         correct_answer: "",
       },
-      originalQuestionId: "",
-      currentQuizName: "",
-      currentOptions: [],
+      original_question_id: "",
+      current_quiz_name: "",
+      current_options: [],
     };
   },
   methods: {
-    handleEditQuiz(quiz) {
-      this.isEditQuiz = true;
-      this.quizForm = {
+    edit_quiz_func(quiz) {
+      this.is_edit_quiz = true;
+      this.quiz_form = {
         quiz_name: quiz.quiz_name,
         date_of_quiz: quiz.date_of_quiz || "",
         time_duration: quiz.time_duration || "",
         remarks: quiz.remarks || "",
       };
-      this.originalQuizName = quiz.quiz_name;
-      this.showQuizModal = true;
+      this.original_quiz_name = quiz.quiz_name;
+      this.show_quiz_modal = true;
     },
 
-    closeQuizModal() {
-      this.showQuizModal = false;
-      this.isEditQuiz = false;
-      this.quizForm = {
+    close_quiz_modal() {
+      this.show_quiz_modal = false;
+      this.is_edit_quiz = false;
+      this.quiz_form = {
         quiz_name: "",
         date_of_quiz: "",
         time_duration: "",
         remarks: "",
       };
-      this.originalQuizName = "";
+      this.original_quiz_name = "";
     },
 
-    closeQuestionsModal() {
-      this.showQuestionsModal = false;
+    close_questions_modal() {
+      this.show_questions_modal = false;
     },
 
-    handleAddQuestion() {
-      this.isEditQuestion = false;
-      this.questionForm = {
+    add_question_func() {
+      this.is_edit_question = false;
+      this.question_form = {
         question_statement: "",
         option_a: "",
         option_b: "",
@@ -78,55 +79,55 @@ export default {
         option_d: "",
         correct_answer: "1",
       };
-      this.currentOptions = ["", "", "", ""];
-      this.showQuestionModal = true;
+      this.current_options = ["", "", "", ""];
+      this.show_question_modal = true;
     },
 
-    handleEditQuestion(question) {
-      this.isEditQuestion = true;
-      this.currentOptions = [
+    edit_question_func(question) {
+      this.is_edit_question = true;
+      this.current_options = [
         question.option_a,
         question.option_b,
         question.option_c,
         question.option_d,
       ];
 
-      let correctAnswerIndex = "1";
+      let correct_answer_index = "1";
       if (question.correct_answer === question.option_a) {
-        correctAnswerIndex = "1";
+        correct_answer_index = "1";
       } else if (question.correct_answer === question.option_b) {
-        correctAnswerIndex = "2";
+        correct_answer_index = "2";
       } else if (question.correct_answer === question.option_c) {
-        correctAnswerIndex = "3";
+        correct_answer_index = "3";
       } else if (question.correct_answer === question.option_d) {
-        correctAnswerIndex = "4";
+        correct_answer_index = "4";
       }
 
-      this.questionForm = {
+      this.question_form = {
         question_statement: question.question_statement,
         option_a: question.option_a,
         option_b: question.option_b,
         option_c: question.option_c,
         option_d: question.option_d,
-        correct_answer: correctAnswerIndex,
+        correct_answer: correct_answer_index,
       };
 
-      this.originalQuestionId = question.question_id;
-      this.showQuestionModal = true;
+      this.original_question_id = question.question_id;
+      this.show_question_modal = true;
     },
 
-    closeQuestionModal() {
-      this.isEditQuestion = false;
-      this.showQuestionModal = false;
+    close_question_modal() {
+      this.is_edit_question = false;
+      this.show_question_modal = false;
     },
 
-    openQuestionsModal(quiz) {
-      this.currentQuizName = quiz.quiz_name;
-      this.fetchQuestionsList(this.currentQuizName);
-      this.showQuestionsModal = true;
+    open_questions_modal(quiz) {
+      this.current_quiz_name = quiz.quiz_name;
+      this.fetch_questions_func(this.current_quiz_name);
+      this.show_questions_modal = true;
     },
 
-    async handleDeleteQuestion(question) {
+    async delete_question_func(question) {
       if (confirm(`Delete question: ${question.question_statement}?`)) {
         try {
           const token = localStorage.getItem("token");
@@ -137,14 +138,14 @@ export default {
             }
           );
           this.toast.success("Question deleted successfully");
-          await this.fetchQuestionsList(this.currentQuizName);
+          await this.fetch_questions_func(this.current_quiz_name);
         } catch (error) {
           this.toast.error("Failed to delete question");
         }
       }
     },
 
-    async handleDeleteQuiz(quiz) {
+    async delete_quiz_func(quiz) {
       if (confirm(`Are you sure you want to delete quiz: ${quiz.quiz_name}?`)) {
         try {
           const token = localStorage.getItem("token");
@@ -159,56 +160,60 @@ export default {
             }
           );
           this.toast.success("Quiz deleted successfully");
-          this.fetchQuizList();
+          this.fetch_quizzes_func();
         } catch (error) {
           this.toast.error("Failed to delete quiz");
         }
       }
     },
 
-    async submitQuestionForm() {
+    async save_question_func() {
       const token = localStorage.getItem("token");
-      const correctAnswerMap = { 1: "A", 2: "B", 3: "C", 4: "D" };
-      const correctAnswerLetter =
-        correctAnswerMap[this.questionForm.correct_answer];
+      const correct_answer_map = { 1: "A", 2: "B", 3: "C", 4: "D" };
+      const correct_answer_letter =
+        correct_answer_map[this.question_form.correct_answer];
 
-      const questionData = {
-        question_statement: this.questionForm.question_statement,
+      const question_data = {
+        question_statement: this.question_form.question_statement,
         options: [
-          this.questionForm.option_a,
-          this.questionForm.option_b,
-          this.questionForm.option_c,
-          this.questionForm.option_d,
+          this.question_form.option_a,
+          this.question_form.option_b,
+          this.question_form.option_c,
+          this.question_form.option_d,
         ],
-        correct_answer: correctAnswerLetter,
-        quiz_name: this.currentQuizName,
+        correct_answer: correct_answer_letter,
+        quiz_name: this.current_quiz_name,
       };
 
       try {
-        if (this.isEditQuestion) {
+        if (this.is_edit_question) {
           await axios.put(
-            `http://127.0.0.1:5000/update-question/${this.originalQuestionId}`,
-            questionData,
+            `http://127.0.0.1:5000/update-question/${this.original_question_id}`,
+            question_data,
             {
               headers: { Authorization: `Bearer ${token}` },
             }
           );
           this.toast.success("Question updated successfully");
         } else {
-          await axios.post(`http://127.0.0.1:5000/add-question`, questionData, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+          await axios.post(
+            `http://127.0.0.1:5000/add-question`,
+            question_data,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
           this.toast.success("Question added successfully");
         }
 
-        this.showQuestionModal = false;
-        this.fetchQuestionsList(this.currentQuizName);
+        this.show_question_modal = false;
+        this.fetch_questions_func(this.current_quiz_name);
       } catch (error) {
         this.toast.error("Failed to save question");
       }
     },
 
-    async fetchQuestionsList(quizName) {
+    async fetch_questions_func(quizName) {
       try {
         const token = localStorage.getItem("token");
         const { data } = await axios.get(
@@ -228,20 +233,20 @@ export default {
       }
     },
 
-    async submitQuizForm() {
+    async submit_quiz_func() {
       const token = localStorage.getItem("token");
       try {
-        if (this.isEditQuiz) {
+        if (this.is_edit_quiz) {
           await axios.put(
             `http://127.0.0.1:5000/edit-quiz/${encodeURIComponent(
-              this.originalQuizName
+              this.original_quiz_name
             )}`,
             {
-              quiz_name: this.quizForm.quiz_name,
-              date_of_quiz: this.quizForm.date_of_quiz,
-              time_duration: this.quizForm.time_duration,
-              remarks: this.quizForm.remarks,
-              chapter_name: this.chapterName,
+              quiz_name: this.quiz_form.quiz_name,
+              date_of_quiz: this.quiz_form.date_of_quiz,
+              time_duration: this.quiz_form.time_duration,
+              remarks: this.quiz_form.remarks,
+              chapter_name: this.chapter_name,
             },
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -252,11 +257,11 @@ export default {
           await axios.post(
             `http://127.0.0.1:5000/add-quiz`,
             {
-              quiz_name: this.quizForm.quiz_name,
-              date_of_quiz: this.quizForm.date_of_quiz,
-              time_duration: this.quizForm.time_duration,
-              remarks: this.quizForm.remarks,
-              chapter_name: this.chapterName,
+              quiz_name: this.quiz_form.quiz_name,
+              date_of_quiz: this.quiz_form.date_of_quiz,
+              time_duration: this.quiz_form.time_duration,
+              remarks: this.quiz_form.remarks,
+              chapter_name: this.chapter_name,
             },
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -264,21 +269,21 @@ export default {
           );
           this.toast.success("Quiz added successfully");
         }
-        this.showQuizModal = false;
-        this.fetchQuizList();
+        this.show_quiz_modal = false;
+        this.fetch_quizzes_func();
       } catch (error) {
         this.toast.error("Failed to save quiz");
       }
     },
 
-    async fetchQuizList() {
+    async fetch_quizzes_func() {
       const token = localStorage.getItem("token");
       if (!token) {
         router.push("/");
       }
       const { data } = await axios.get(
         `http://127.0.0.1:5000/quiz-management/${encodeURIComponent(
-          this.chapterName
+          this.chapter_name
         )}`,
         {
           headers: {
@@ -287,12 +292,12 @@ export default {
           },
         }
       );
-      this.quizList = data.quiz_list;
+      this.quiz_list = data.quiz_list;
     },
   },
 
   mounted() {
-    this.fetchQuizList();
+    this.fetch_quizzes_func();
   },
 };
 </script>
@@ -300,13 +305,13 @@ export default {
 <template>
   <div class="table-container">
     <div class="table-header">
-      <h3 v-if="quizList.length > 0" class="table-title">
-        {{ quizList[0].subject_name }} - {{ chapterName }}
+      <h3 v-if="quiz_list.length > 0" class="table-title">
+        {{ quiz_list[0].subject_name }} - {{ chapter_name }}
       </h3>
       <h3 v-else class="table-title">
-        {{ chapterName }}
+        {{ chapter_name }}
       </h3>
-      <button class="add-btn" @click.stop="showQuizModal = true">
+      <button class="add-btn" @click.stop="show_quiz_modal = true">
         <svg
           width="18"
           height="18"
@@ -335,7 +340,7 @@ export default {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="quiz in quizList" :key="quiz.quiz_id">
+          <tr v-for="quiz in quiz_list" :key="quiz.quiz_id">
             <td>{{ quiz.quiz_name }}</td>
             <td>{{ quiz.total_questions }}</td>
             <td>{{ quiz.date_of_quiz }}</td>
@@ -345,7 +350,7 @@ export default {
               <div class="action-btn-container">
                 <button
                   class="action-btn edit-btn"
-                  @click.stop="handleEditQuiz(quiz)"
+                  @click.stop="edit_quiz_func(quiz)"
                   title="Edit"
                 >
                   <svg
@@ -364,7 +369,7 @@ export default {
                 </button>
                 <button
                   class="action-btn delete-btn"
-                  @click.stop="handleDeleteQuiz(quiz)"
+                  @click.stop="delete_quiz_func(quiz)"
                   title="Delete"
                 >
                   <svg
@@ -394,7 +399,7 @@ export default {
                 </button>
                 <button
                   class="action-btn manage-btn"
-                  @click.stop="openQuestionsModal(quiz)"
+                  @click.stop="open_questions_modal(quiz)"
                 >
                   Manage Questions
                 </button>
@@ -410,30 +415,30 @@ export default {
     class="modal fade show modal-overlay"
     tabindex="-1"
     style="display: block"
-    v-if="showQuizModal"
-    @click="closeQuizModal"
+    v-if="show_quiz_modal"
+    @click="close_quiz_modal"
   >
     <div class="modal-dialog modal-dialog-centered" @click.stop>
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">
-            {{ isEditQuiz ? "Edit Quiz" : "Add Quiz" }}
+            {{ is_edit_quiz ? "Edit Quiz" : "Add Quiz" }}
           </h5>
           <button
             type="button"
             class="btn-close btn-close"
-            @click="closeQuizModal"
+            @click="close_quiz_modal"
           ></button>
         </div>
 
-        <form @submit.prevent="submitQuizForm">
+        <form @submit.prevent="submit_quiz_func">
           <div class="modal-body">
             <div class="form-floating mb-3">
               <input
                 type="text"
                 class="form-control"
                 id="quizNameInput"
-                v-model="quizForm.quiz_name"
+                v-model="quiz_form.quiz_name"
                 placeholder="Quiz Name"
                 required
               />
@@ -444,7 +449,7 @@ export default {
                 type="date"
                 class="form-control"
                 id="quizDateInput"
-                v-model="quizForm.date_of_quiz"
+                v-model="quiz_form.date_of_quiz"
                 placeholder="Date of Quiz"
                 required
               />
@@ -455,7 +460,7 @@ export default {
                 type="text"
                 class="form-control"
                 id="quizTimeInput"
-                v-model="quizForm.time_duration"
+                v-model="quiz_form.time_duration"
                 placeholder="Time Duration"
                 required
               />
@@ -468,7 +473,7 @@ export default {
                 type="text"
                 class="form-control"
                 id="quizRemarksInput"
-                v-model="quizForm.remarks"
+                v-model="quiz_form.remarks"
                 placeholder="Remarks"
                 required
               />
@@ -479,12 +484,12 @@ export default {
             <button
               type="button"
               class="btn btn-secondary"
-              @click="closeQuizModal"
+              @click="close_quiz_modal"
             >
               Cancel
             </button>
             <button type="submit" class="btn btn-primary">
-              {{ isEditQuiz ? "Save Changes" : "Add Quiz" }}
+              {{ is_edit_quiz ? "Save Changes" : "Add Quiz" }}
             </button>
           </div>
         </form>
@@ -496,19 +501,19 @@ export default {
     class="modal fade show modal-overlay"
     tabindex="-1"
     style="display: block"
-    v-if="showQuestionsModal"
-    @click="closeQuestionsModal"
+    v-if="show_questions_modal"
+    @click="close_questions_modal"
   >
     <div class="modal-dialog modal-dialog-centered modal-xl" @click.stop>
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">
-            Manage Questions for {{ currentQuizName }}
+            Manage Questions for {{ current_quiz_name }}
           </h5>
           <button
             type="button"
             class="btn-close btn-close"
-            @click="closeQuestionsModal"
+            @click="close_questions_modal"
           ></button>
         </div>
         <div class="modal-body">
@@ -524,7 +529,7 @@ export default {
                 border-radius: 0.7rem;
                 font-weight: 600;
               "
-              @click="handleAddQuestion"
+              @click="add_question_func"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -587,7 +592,7 @@ export default {
                 <button
                   class="action-btn edit-btn"
                   style="background: #e0e7ff; color: #2563eb"
-                  @click="handleEditQuestion(question)"
+                  @click="edit_question_func(question)"
                   title="Edit Question"
                 >
                   <svg
@@ -607,7 +612,7 @@ export default {
                 <button
                   class="action-btn delete-btn"
                   style="background: #fee2e2; color: #ef4444"
-                  @click="handleDeleteQuestion(question)"
+                  @click="delete_question_func(question)"
                   title="Delete Question"
                 >
                   <svg
@@ -643,7 +648,7 @@ export default {
           <button
             type="button"
             class="btn btn-secondary"
-            @click="closeQuestionsModal"
+            @click="close_questions_modal"
           >
             Close
           </button>
@@ -656,30 +661,30 @@ export default {
     class="modal fade show modal-overlay"
     tabindex="-1"
     style="display: block"
-    v-if="showQuestionModal"
-    @click="closeQuestionModal"
+    v-if="show_question_modal"
+    @click="close_question_modal"
   >
     <div class="modal-dialog modal-dialog-centered" @click.stop>
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">
-            {{ isEditQuestion ? "Edit Question" : "Add Question" }}
+            {{ is_edit_question ? "Edit Question" : "Add Question" }}
           </h5>
           <button
             type="button"
             class="btn-close btn-close"
-            @click="closeQuestionModal"
+            @click="close_question_modal"
           ></button>
         </div>
 
-        <form @submit.prevent="submitQuestionForm">
+        <form @submit.prevent="save_question_func">
           <div class="modal-body">
             <div class="form-floating mb-3">
               <input
                 type="text"
                 class="form-control"
                 id="questionStatementInput"
-                v-model="questionForm.question_statement"
+                v-model="question_form.question_statement"
                 placeholder="Question Statement"
                 required
               />
@@ -692,7 +697,7 @@ export default {
                 type="text"
                 class="form-control"
                 id="optionAInput"
-                v-model="questionForm.option_a"
+                v-model="question_form.option_a"
                 placeholder="Option A"
                 required
               />
@@ -703,7 +708,7 @@ export default {
                 type="text"
                 class="form-control"
                 id="optionBInput"
-                v-model="questionForm.option_b"
+                v-model="question_form.option_b"
                 placeholder="Option B"
                 required
               />
@@ -714,7 +719,7 @@ export default {
                 type="text"
                 class="form-control"
                 id="optionCInput"
-                v-model="questionForm.option_c"
+                v-model="question_form.option_c"
                 placeholder="Option C"
                 required
               />
@@ -725,7 +730,7 @@ export default {
                 type="text"
                 class="form-control"
                 id="optionDInput"
-                v-model="questionForm.option_d"
+                v-model="question_form.option_d"
                 placeholder="Option D"
                 required
               />
@@ -735,11 +740,11 @@ export default {
               <select
                 class="form-select"
                 id="correctAnswerInput"
-                v-model="questionForm.correct_answer"
+                v-model="question_form.correct_answer"
                 required
               >
                 <option
-                  v-for="(opt, idx) in currentOptions"
+                  v-for="(opt, idx) in current_options"
                   :key="idx"
                   :value="(idx + 1).toString()"
                   class="option"
@@ -756,12 +761,12 @@ export default {
             <button
               type="button"
               class="btn btn-secondary"
-              @click="closeQuestionModal"
+              @click="close_question_modal"
             >
               Cancel
             </button>
             <button type="submit" class="btn btn-primary">
-              {{ isEditQuestion ? "Save Changes" : "Add Question" }}
+              {{ is_edit_question ? "Save Changes" : "Add Question" }}
             </button>
           </div>
         </form>

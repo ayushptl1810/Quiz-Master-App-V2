@@ -6,23 +6,23 @@ import { useToast } from "vue-toastification";
 export default {
   name: "RadarChartAdmin",
   props: {
-    subjectData: {
+    subject_data: {
       type: Array,
       default: () => [],
     },
   },
   setup(props) {
-    const chartCanvas = ref(null);
+    const chart_canvas = ref(null);
     const chart = ref(null);
     const toast = useToast();
 
-    const createChart = async () => {
-      if (!chartCanvas.value) {
+    const create_chart = async () => {
+      if (!chart_canvas.value) {
         toast.error("Canvas not ready, waiting...");
         return;
       }
 
-      if (!props.subjectData || props.subjectData.length === 0) {
+      if (!props.subject_data || props.subject_data.length === 0) {
         toast.error("No data available");
         return;
       }
@@ -32,7 +32,7 @@ export default {
       }
 
       await nextTick();
-      const ctx = chartCanvas.value.getContext("2d");
+      const ctx = chart_canvas.value.getContext("2d");
       const radarAxes = [
         "Average Score",
         "Avg Time Taken (s)",
@@ -41,7 +41,7 @@ export default {
 
       const radarData = {
         labels: radarAxes,
-        datasets: props.subjectData.map((s, i) => ({
+        datasets: props.subject_data.map((s, i) => ({
           label: s.subject_name,
           data: [s.avg_score, s.avg_time_taken, s.quiz_attempts],
           fill: true,
@@ -132,12 +132,12 @@ export default {
     };
 
     watch(
-      () => props.subjectData,
+      () => props.subject_data,
       async (newVal) => {
         if (chart.value) chart.value.destroy();
         if (newVal && newVal.length > 0) {
           await nextTick();
-          createChart();
+          create_chart();
         }
       },
       { deep: true, immediate: true }
@@ -148,7 +148,7 @@ export default {
     });
 
     return {
-      chartCanvas,
+      chart_canvas,
       toast,
     };
   },
@@ -159,12 +159,12 @@ export default {
   <div class="chart-container admin-chart">
     <div class="chart-section">
       <div
-        v-if="!subjectData || subjectData.length === 0"
+        v-if="!subject_data || subject_data.length === 0"
         class="chart-no-data"
       >
         No subject data available
       </div>
-      <canvas v-else ref="chartCanvas" class="chart"></canvas>
+      <canvas v-else ref="chart_canvas" class="chart"></canvas>
     </div>
   </div>
 </template>

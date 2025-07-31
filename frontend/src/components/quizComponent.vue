@@ -3,46 +3,46 @@ import axios from "axios";
 import { useToast } from "vue-toastification";
 export default {
   name: "quizComponent",
-  props: ["quizId"],
+  props: ["quiz_id"],
 
   data() {
     return {
       questions: [],
       loading: false,
-      currentQuestionIndex: 0,
-      selectedAnswer: null,
-      userAnswers: {},
+      current_question: 0,
+      selected_answer: null,
+      user_answers_dict: {},
       time_taken: 0,
       timer: null,
-      timePerQuestion: [],
-      timeLeft: 0,
-      quizDuration: 0,
-      questionTimer: null,
+      time_per_question: [],
+      time_left: 0,
+      quiz_duration: 0,
+      question_timer: null,
       toast: useToast(),
     };
   },
 
   computed: {
-    progressPercent() {
-      return ((this.currentQuestionIndex + 1) / this.questions.length) * 100;
+    progress_percent() {
+      return ((this.current_question + 1) / this.questions.length) * 100;
     },
 
-    formattedTime() {
-      const min = String(Math.floor(this.timeLeft / 60)).padStart(2, "0");
-      const sec = String(this.timeLeft % 60).padStart(2, "0");
+    formatted_time() {
+      const min = String(Math.floor(this.time_left / 60)).padStart(2, "0");
+      const sec = String(this.time_left % 60).padStart(2, "0");
       return `${min}:${sec}`;
     },
   },
 
   methods: {
-    async fetchQuiz() {
-      const quizId = this.quizId || this.$route.params.quizId;
+    async fetch_quiz_func() {
+      const quiz_id = this.quiz_id || this.$route.params.quiz_id;
       const token = localStorage.getItem("token");
 
       this.loading = true;
       try {
         const { data } = await axios.get(
-          `http://127.0.0.1:5000/quiz/${quizId}`,
+          `http://127.0.0.1:5000/quiz/${quiz_id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -51,43 +51,43 @@ export default {
         );
 
         this.questions = data.question_list;
-        this.currentQuestionIndex = 0;
-        this.selectedAnswer =
-          this.userAnswers[this.currentQuestionIndex]?.answer || null;
+        this.current_question = 0;
+        this.selected_answer =
+          this.user_answers_dict[this.current_question]?.answer || null;
 
-        this.quizDuration = (data.time_duration || 10) * 60;
-        this.timeLeft = this.quizDuration;
+        this.quiz_duration = (data.time_duration || 10) * 60;
+        this.time_left = this.quiz_duration;
 
-        this.timePerQuestion = Array(this.questions.length).fill(0);
-        this.questionTimer = Date.now();
+        this.time_per_question = Array(this.questions.length).fill(0);
+        this.question_timer = Date.now();
         this.loading = false;
       } catch (error) {
         this.toast.error("Failed to fetch quiz");
       }
     },
 
-    async nextOrSubmit() {
+    async go_to_next_or_submit() {
       const now = Date.now();
-      if (this.questionTimer) {
-        const secondsSpent = Math.floor((now - this.questionTimer) / 1000);
-        this.timePerQuestion[this.currentQuestionIndex] += secondsSpent;
+      if (this.question_timer) {
+        const secondsSpent = Math.floor((now - this.question_timer) / 1000);
+        this.time_per_question[this.current_question] += secondsSpent;
       }
 
-      if (this.selectedAnswer) {
-        this.userAnswers[this.currentQuestionIndex] = {
-          answer: this.selectedAnswer,
+      if (this.selected_answer) {
+        this.user_answers_dict[this.current_question] = {
+          answer: this.selected_answer,
         };
       }
 
-      if (this.currentQuestionIndex < this.questions.length - 1) {
-        this.currentQuestionIndex++;
-        this.selectedAnswer =
-          this.userAnswers[this.currentQuestionIndex]?.answer || null;
+      if (this.current_question < this.questions.length - 1) {
+        this.current_question++;
+        this.selected_answer =
+          this.user_answers_dict[this.current_question]?.answer || null;
 
-        this.questionTimer = Date.now();
+        this.question_timer = Date.now();
       } else {
-        this.stopTimer();
-        const quizId = this.quizId || this.$route.params.quizId;
+        this.stop_timer();
+        const quiz_id = this.quiz_id || this.$route.params.quiz_id;
 
         const answerToNumber = (answer) => {
           if (!answer) return 0;
@@ -97,15 +97,15 @@ export default {
 
         const answers = this.questions.map((q, idx) => ({
           question_id: q.id,
-          selected_answer: answerToNumber(this.userAnswers[idx]?.answer),
-          time_taken: this.timePerQuestion[idx] || 0,
+          selected_answer: answerToNumber(this.user_answers_dict[idx]?.answer),
+          time_taken: this.time_per_question[idx] || 0,
         }));
 
         try {
           await axios.post(
             "http://127.0.0.1:5000/quiz-submit",
             {
-              quiz_id: quizId,
+              quiz_id: quiz_id,
               answers,
             },
             {
@@ -117,87 +117,87 @@ export default {
           );
 
           this.toast.success("Quiz submitted successfully");
-          this.$router.push(`/quiz-summary/${quizId}`);
+          this.$router.push(`/quiz-summary/${quiz_id}`);
         } catch (e) {
           this.toast.error("Failed to submit quiz");
         }
       }
     },
 
-    selectOption(option) {
-      const options = this.questions[this.currentQuestionIndex].options;
+    select_option_func(option) {
+      const options = this.questions[this.current_question].options;
       const optionIndex = options.indexOf(option);
       const letter = ["A", "B", "C", "D"][optionIndex];
 
-      this.selectedAnswer = letter;
-      this.userAnswers[this.currentQuestionIndex] = {
+      this.selected_answer = letter;
+      this.user_answers_dict[this.current_question] = {
         answer: letter,
       };
     },
 
-    prevQuestion() {
+    go_to_prev_question() {
       const now = Date.now();
 
-      if (this.questionTimer) {
-        const secondsSpent = Math.floor((now - this.questionTimer) / 1000);
-        this.timePerQuestion[this.currentQuestionIndex] += secondsSpent;
+      if (this.question_timer) {
+        const secondsSpent = Math.floor((now - this.question_timer) / 1000);
+        this.time_per_question[this.current_question] += secondsSpent;
       }
 
-      if (this.currentQuestionIndex > 0) {
-        this.currentQuestionIndex--;
-        this.selectedAnswer =
-          this.userAnswers[this.currentQuestionIndex]?.answer || null;
-        this.questionTimer = Date.now();
+      if (this.current_question > 0) {
+        this.current_question--;
+        this.selected_answer =
+          this.user_answers_dict[this.current_question]?.answer || null;
+        this.question_timer = Date.now();
       }
     },
 
-    goToQuestion(index) {
+    go_to_question(index) {
       const now = Date.now();
 
-      if (this.questionTimer) {
-        const secondsSpent = Math.floor((now - this.questionTimer) / 1000);
-        this.timePerQuestion[this.currentQuestionIndex] += secondsSpent;
+      if (this.question_timer) {
+        const secondsSpent = Math.floor((now - this.question_timer) / 1000);
+        this.time_per_question[this.current_question] += secondsSpent;
       }
 
-      this.currentQuestionIndex = index;
-      this.selectedAnswer = this.userAnswers[index]?.answer || null;
-      this.questionTimer = Date.now();
+      this.current_question = index;
+      this.selected_answer = this.user_answers_dict[index]?.answer || null;
+      this.question_timer = Date.now();
     },
 
-    isCompleted(index) {
-      return !!this.userAnswers[index]?.answer;
+    is_completed(index) {
+      return !!this.user_answers_dict[index]?.answer;
     },
 
-    startTimer() {
+    start_timer() {
       if (this.timer) clearInterval(this.timer);
       this.timer = setInterval(() => {
-        if (this.timeLeft > 0) {
-          this.timeLeft--;
+        if (this.time_left > 0) {
+          this.time_left--;
         } else {
-          this.stopTimer();
+          this.stop_timer();
           this.toast.error("Time's up! Quiz will be submitted.");
-          this.nextOrSubmit();
+          this.go_to_next_or_submit();
         }
       }, 1000);
     },
 
-    stopTimer() {
+    stop_timer() {
       if (this.timer) clearInterval(this.timer);
     },
 
-    getOptionLetter(index) {
+    get_option_letter(index) {
       return ["A", "B", "C", "D"][index];
     },
   },
 
   mounted() {
-    this.fetchQuiz().then(() => {
-      this.startTimer();
+    this.fetch_quiz_func().then(() => {
+      this.start_timer();
     });
   },
 
   beforeUnmount() {
-    this.stopTimer();
+    this.stop_timer();
   },
 };
 </script>
@@ -212,15 +212,15 @@ export default {
           :key="index"
           class="question-item"
           :class="{
-            current: currentQuestionIndex === index,
-            completed: isCompleted(index),
+            current: current_question === index,
+            completed: is_completed(index),
           }"
-          @click="goToQuestion(index)"
+          @click="go_to_question(index)"
         >
           <span>{{ index + 1 }}</span>
           <span>
             <svg
-              v-if="isCompleted(index)"
+              v-if="is_completed(index)"
               width="16"
               height="16"
               viewBox="0 0 20 20"
@@ -242,36 +242,37 @@ export default {
     <div class="quiz-container">
       <div class="quiz-timer">
         <span class="quiz-timer-label">Time Left</span>
-        <span class="quiz-timer-value">{{ formattedTime }}</span>
+        <span class="quiz-timer-value">{{ formatted_time }}</span>
       </div>
 
       <div class="quiz-progress-bar">
         <div
           class="quiz-progress-bar-fill"
-          :style="{ width: progressPercent + '%' }"
+          :style="{ width: progress_percent + '%' }"
         ></div>
       </div>
 
       <div v-if="questions.length > 0">
         <h1 class="quiz-question">
-          {{ questions[currentQuestionIndex].question_statement }}
+          {{ questions[current_question].question_statement }}
         </h1>
         <div class="quiz-options-list">
           <button
-            v-for="(option, i) in questions[currentQuestionIndex].options"
+            v-for="(option, i) in questions[current_question].options"
             :key="option"
             class="quiz-option"
             :class="{
               selected:
-                userAnswers[currentQuestionIndex]?.answer ===
-                getOptionLetter(i),
+                user_answers_dict[current_question]?.answer ===
+                get_option_letter(i),
             }"
-            @click="selectOption(option)"
+            @click="select_option_func(option)"
           >
             <span class="quiz-option-label">{{ option }}</span>
             <span
               v-if="
-                userAnswers[currentQuestionIndex]?.answer === getOptionLetter(i)
+                user_answers_dict[current_question]?.answer ===
+                get_option_letter(i)
               "
             >
               <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
@@ -289,15 +290,13 @@ export default {
         <div class="quiz-nav-row">
           <button
             class="quiz-nav-btn"
-            :disabled="currentQuestionIndex === 0"
-            @click="prevQuestion"
+            :disabled="current_question === 0"
+            @click="go_to_prev_question"
           >
             Back
           </button>
-          <button class="quiz-nav-btn" @click="nextOrSubmit">
-            {{
-              currentQuestionIndex === questions.length - 1 ? "Submit" : "Next"
-            }}
+          <button class="quiz-nav-btn" @click="go_to_next_or_submit">
+            {{ current_question === questions.length - 1 ? "Submit" : "Next" }}
           </button>
         </div>
       </div>

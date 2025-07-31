@@ -81,7 +81,7 @@ class UserAnswer(db.Model):
     
     selected_answer = db.Column(db.String(1), default='0')
     is_correct = db.Column(db.Boolean)
-    time_taken = db.Column(db.Integer, nullable=False)  # Time in seconds
+    time_taken = db.Column(db.Integer, nullable=False) 
     answered_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     
     user = db.relationship('User', back_populates='user_answers')
@@ -121,7 +121,7 @@ with app.app_context():
         db.session.add(admin)
         db.session.commit()
     
-    # Create sample subjects
+    # Sample subjects
         subjects_data = [
             {'name': 'Mathematics', 'description': 'Advanced mathematical concepts and problem solving'},
             {'name': 'Physics', 'description': 'Fundamental principles of physics and mechanics'},
@@ -138,29 +138,24 @@ with app.app_context():
         
         db.session.commit()
         
-        # Create sample chapters for each subject
+        # Sample chapters
         chapters_data = [
-            # Mathematics chapters
             {'subject_name': 'Mathematics', 'name': 'Calculus', 'description': 'Differential and integral calculus'},
             {'subject_name': 'Mathematics', 'name': 'Algebra', 'description': 'Linear algebra and equations'},
             {'subject_name': 'Mathematics', 'name': 'Geometry', 'description': 'Plane and solid geometry'},
             
-            # Physics chapters
             {'subject_name': 'Physics', 'name': 'Mechanics', 'description': 'Newtonian mechanics and motion'},
             {'subject_name': 'Physics', 'name': 'Thermodynamics', 'description': 'Heat, energy, and entropy'},
             {'subject_name': 'Physics', 'name': 'Electromagnetism', 'description': 'Electric and magnetic fields'},
             
-            # Chemistry chapters
             {'subject_name': 'Chemistry', 'name': 'Organic Chemistry', 'description': 'Carbon compounds and reactions'},
             {'subject_name': 'Chemistry', 'name': 'Inorganic Chemistry', 'description': 'Non-carbon compounds'},
             {'subject_name': 'Chemistry', 'name': 'Physical Chemistry', 'description': 'Chemical thermodynamics'},
             
-            # Biology chapters
             {'subject_name': 'Biology', 'name': 'Cell Biology', 'description': 'Structure and function of cells'},
             {'subject_name': 'Biology', 'name': 'Genetics', 'description': 'Heredity and genetic variation'},
             {'subject_name': 'Biology', 'name': 'Ecology', 'description': 'Organisms and their environment'},
             
-            # Computer Science chapters
             {'subject_name': 'Computer Science', 'name': 'Programming Fundamentals', 'description': 'Basic programming concepts'},
             {'subject_name': 'Computer Science', 'name': 'Data Structures', 'description': 'Arrays, linked lists, and trees'},
             {'subject_name': 'Computer Science', 'name': 'Algorithms', 'description': 'Problem solving and algorithm design'}
@@ -180,7 +175,7 @@ with app.app_context():
         
         db.session.commit()
         
-        # Create sample quizzes
+        # Sample quizzes
         quizzes_data = [
             {'chapter_name': 'Calculus', 'name': 'Calculus Quiz 1', 'date_of_quiz': datetime(2024, 3, 15), 'time_duration': 60, 'remarks': 'Mid-term assessment'},
             {'chapter_name': 'Algebra', 'name': 'Algebra Quiz 1', 'date_of_quiz': datetime(2024, 3, 20), 'time_duration': 45, 'remarks': 'Chapter test'},
@@ -213,9 +208,8 @@ with app.app_context():
         
         db.session.commit()
         
-        # Create sample questions for quizzes
+        # Sample questions for quizzes
         questions_data = [
-            # Calculus questions
             {
                 'quiz_chapter': 'Calculus',
                 'question_statement': 'What is the derivative of x²?',
@@ -235,7 +229,6 @@ with app.app_context():
                 'correct_answer': 'B'
             },
             
-            # Algebra questions
             {
                 'quiz_chapter': 'Algebra',
                 'question_statement': 'Solve for x: 2x + 5 = 13',
@@ -249,7 +242,6 @@ with app.app_context():
                 'correct_answer': 'B'
             },
             
-            # Mechanics questions
             {
                 'quiz_chapter': 'Mechanics',
                 'question_statement': 'What is Newton\'s first law about?',
@@ -263,7 +255,6 @@ with app.app_context():
                 'correct_answer': 'B'
             },
             
-            # Programming questions
             {
                 'quiz_chapter': 'Programming Fundamentals',
                 'question_statement': 'What is a variable in programming?',
@@ -277,7 +268,6 @@ with app.app_context():
                 'correct_answer': 'B'
             },
             
-            # Chemistry questions
             {
                 'quiz_chapter': 'Organic Chemistry',
                 'question_statement': 'What is the functional group in alcohols?',
@@ -313,7 +303,7 @@ with app.app_context():
         
         db.session.commit()
         
-        # Create sample users (students)
+        # Sample users 
         users_data = [
             {
                 'username': 'john_doe',
@@ -340,7 +330,7 @@ with app.app_context():
         
         db.session.commit()
         
-        # Create sample scores
+        # Sample scores
         scores_data = [
             {'user_email': 'john.doe@example.com', 'quiz_chapter': 'Calculus', 'total_score': 85, 'time_stamp': datetime(2024, 3, 15, 10, 30)},
             {'user_email': 'john.doe@example.com', 'quiz_chapter': 'Algebra', 'total_score': 92, 'time_stamp': datetime(2024, 3, 20, 14, 15)}
@@ -367,30 +357,19 @@ with app.app_context():
         
         db.session.commit()
         
-        # Create sample UserAnswer data for John Doe
-        print("Creating sample UserAnswer data for John Doe...")
-        
-        # Get John Doe user
+        # Sample UserAnswer 
         john_doe = User.query.filter_by(email='john.doe@example.com').first()
         
         if john_doe:
-            # Get some questions from different quizzes
-            questions = Question.query.limit(10).all()  # Get first 10 questions
+            questions = Question.query.limit(10).all()  
             
             for i, question in enumerate(questions):
-                # Create random answers for John Doe
                 import random
-                
-                # Random answer selection (A, B, C, D)
                 selected_answer = random.choice(['1', '2', '3', '4'])
                 
-                # Check if answer is correct
-                is_correct = selected_answer == question.correct_answer
-                
-                # Random time taken (30-180 seconds)
+                is_correct = selected_answer == question.correct_answer                
                 time_taken = random.randint(30, 180)
                 
-                # Create UserAnswer entry
                 user_answer = UserAnswer(
                     user_id=john_doe.id,
                     question_id=question.id,
@@ -398,9 +377,8 @@ with app.app_context():
                     selected_answer=selected_answer,
                     is_correct=is_correct,
                     time_taken=time_taken,
-                    answered_at=datetime(2024, 3, 15, 10, 30 + i*2)  # Increment time by 2 minutes for each answer
+                    answered_at=datetime(2024, 3, 15, 10, 30 + i*2)  
                 )
                 db.session.add(user_answer)
         
         db.session.commit()
-        print("Sample database entries created successfully!")

@@ -17,12 +17,12 @@ export default {
   },
 
   setup() {
-    const subjectData = ref([]);
+    const subject_data = ref([]);
     const loading = ref(false);
     const router = useRouter();
     const toast = useToast();
 
-    const fetchSubjectData = async () => {
+    const fetch_admin_data = async () => {
       try {
         loading.value = true;
         const token = localStorage.getItem("token");
@@ -37,7 +37,7 @@ export default {
           },
         });
 
-        subjectData.value = data.subject_data;
+        subject_data.value = data.subject_data;
       } catch (error) {
         toast.error("Error fetching subject data");
       } finally {
@@ -45,7 +45,7 @@ export default {
       }
     };
 
-    const handleLogout = async () => {
+    const logout_func = async () => {
       try {
         await axios.post("http://127.0.0.1:5000/logout");
       } catch (error) {
@@ -57,7 +57,7 @@ export default {
       router.push("/");
     };
 
-    const generateReport = async () => {
+    const generate_report = async () => {
       try {
         const token = localStorage.getItem("token");
         await axios.get("http://127.0.0.1:5000/generate-admin-report", {
@@ -66,14 +66,14 @@ export default {
 
         toast.success("Admin report generation started");
         setTimeout(() => {
-          downloadReport();
+          download_report();
         }, 2000);
       } catch (error) {
         toast.error("Failed to generate report");
       }
     };
 
-    const downloadReport = async () => {
+    const download_report = async () => {
       try {
         const token = localStorage.getItem("token");
         const filename = `admin_report.csv`;
@@ -100,15 +100,15 @@ export default {
     };
 
     onMounted(() => {
-      fetchSubjectData();
+      fetch_admin_data();
     });
 
     return {
-      subjectData,
-      fetchSubjectData,
-      handleLogout,
-      generateReport,
-      downloadReport,
+      subject_data,
+      fetch_admin_data,
+      logout_func,
+      generate_report,
+      download_report,
     };
   },
 };
@@ -119,7 +119,7 @@ export default {
     <div class="admin-header">
       <h1 class="admin-title">Admin Dashboard</h1>
       <div class="button-list">
-        <a href="#" @click.prevent="handleLogout" class="add-btn svg-btn"
+        <a href="#" @click.prevent="logout_func" class="add-btn svg-btn"
           ><svg
             width="18"
             height="18"
@@ -151,7 +151,7 @@ export default {
             </g></svg
           >Logout</a
         >
-        <button class="add-btn" @click="generateReport">
+        <button class="add-btn" @click="generate_report">
           <svg
             width="18"
             height="18"
@@ -197,13 +197,13 @@ export default {
       </div>
     </div>
     <div class="admin-dashboard-center">
-      <adminList @data-updated="fetchSubjectData" />
+      <adminList @data-updated="fetch_admin_data" />
       <div class="row row-cols-1">
         <div class="col">
-          <RadarChartAdmin :subjectData="subjectData" />
+          <RadarChartAdmin :subject_data="subject_data" />
         </div>
         <div class="col">
-          <BarChartAdmin :subjectData="subjectData" />
+          <BarChartAdmin :subject_data="subject_data" />
         </div>
       </div>
     </div>

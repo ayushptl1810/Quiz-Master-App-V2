@@ -15,13 +15,13 @@ export default {
   },
 
   setup() {
-    const currentPage = ref("dashboard");
+    const current_page = ref("dashboard");
     const toast = useToast();
-    const switchPage = (page) => {
-      currentPage.value = page;
+    const switch_page = (page) => {
+      current_page.value = page;
     };
 
-    const generateReport = async () => {
+    const generate_report = async () => {
       try {
         const token = localStorage.getItem("token");
         await axios.get("http://127.0.0.1:5000/generate-user-report", {
@@ -30,14 +30,14 @@ export default {
 
         toast.success("User report generation started");
         setTimeout(() => {
-          downloadReport();
+          download_report();
         }, 2000);
       } catch (error) {
         toast.error("Failed to generate report");
       }
     };
 
-    const downloadReport = async () => {
+    const download_report = async () => {
       try {
         const token = localStorage.getItem("token");
         const payload = JSON.parse(atob(token.split(".")[1]));
@@ -69,10 +69,10 @@ export default {
     };
 
     return {
-      currentPage,
-      switchPage,
-      generateReport,
-      downloadReport,
+      current_page,
+      switch_page,
+      generate_report,
+      download_report,
     };
   },
 };
@@ -80,15 +80,15 @@ export default {
 
 <template>
   <div class="dashboard-container">
-    <Sidebar @switch-page="switchPage" />
+    <Sidebar @switch-page="switch_page" />
     <div class="content">
-      <div v-if="currentPage === 'dashboard'">
+      <div v-if="current_page === 'dashboard'">
         <StudentDashboard />
       </div>
-      <div v-else-if="currentPage === 'summary'">
+      <div v-else-if="current_page === 'summary'">
         <div class="header">
           <h1 class="h2 mt-3 pb-2">Summary</h1>
-          <button class="add-btn" @click.stop="generateReport()">
+          <button class="add-btn" @click.stop="generate_report()">
             <svg
               width="18"
               height="18"

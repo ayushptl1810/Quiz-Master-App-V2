@@ -15,12 +15,12 @@ const routes = [
     component: st_dashboard,
   },
   {
-    path: "/quiz/:quizId",
+    path: "/quiz/:quiz_id",
     name: "quizPage",
     component: quizPage,
   },
   {
-    path: "/quiz-summary/:quizId",
+    path: "/quiz-summary/:quiz_id",
     name: "quizSummaryPage",
     component: quizSummaryPage,
   },
@@ -30,7 +30,7 @@ const routes = [
     component: adminDashboard,
   },
   {
-    path: "/quiz-management/:chapterName",
+    path: "/quiz-management/:chapter_name",
     name: "quizManagement",
     component: quizManagement,
   },

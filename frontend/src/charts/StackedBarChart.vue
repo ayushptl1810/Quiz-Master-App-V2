@@ -7,13 +7,13 @@ import { useToast } from "vue-toastification";
 export default {
   name: "StackedBarChart",
   setup() {
-    const chartCanvas = ref(null);
+    const chart_canvas = ref(null);
     const chart = ref(null);
     const loading = ref(true);
     const toast = useToast();
-    const subjectData = ref([]);
+    const subject_data = ref([]);
 
-    const fetchSubjectData = async () => {
+    const fetch_subject_data_func = async () => {
       try {
         loading.value = true;
 
@@ -27,7 +27,7 @@ export default {
             },
           }
         );
-        subjectData.value = data.quiz_list || [];
+        subject_data.value = data.quiz_list || [];
       } catch (e) {
         toast.error("Error loading chart data");
       } finally {
@@ -35,8 +35,8 @@ export default {
       }
     };
 
-    const createChart = () => {
-      if (!chartCanvas.value || subjectData.value.length === 0) {
+    const create_chart = () => {
+      if (!chart_canvas.value || subject_data.value.length === 0) {
         toast.error("No data available");
         return;
       }
@@ -45,20 +45,22 @@ export default {
         chart.value.destroy();
       }
 
-      const ctx = chartCanvas.value.getContext("2d");
-      const chartData = {
-        labels: subjectData.value.map((subject) => subject.subject_name),
+      const ctx = chart_canvas.value.getContext("2d");
+      const chart_data = {
+        labels: subject_data.value.map((subject) => subject.subject_name),
         datasets: [
           {
             label: "Correct Questions",
-            data: subjectData.value.map((subject) => subject.correct_questions),
+            data: subject_data.value.map(
+              (subject) => subject.correct_questions
+            ),
             backgroundColor: "#10b981",
             borderColor: "#10b981",
             borderWidth: 1,
           },
           {
             label: "Incorrect Questions",
-            data: subjectData.value.map(
+            data: subject_data.value.map(
               (subject) => subject.incorrect_questions
             ),
             backgroundColor: "#ef4444",
@@ -67,7 +69,9 @@ export default {
           },
           {
             label: "Skipped Questions",
-            data: subjectData.value.map((subject) => subject.skipped_questions),
+            data: subject_data.value.map(
+              (subject) => subject.skipped_questions
+            ),
             backgroundColor: "#f59e0b",
             borderColor: "#f59e0b",
             borderWidth: 1,
@@ -78,7 +82,7 @@ export default {
       try {
         chart.value = new Chart(ctx, {
           type: "bar",
-          data: chartData,
+          data: chart_data,
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -176,11 +180,11 @@ export default {
     };
 
     onMounted(async () => {
-      await fetchSubjectData();
+      await fetch_subject_data_func();
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      if (chartCanvas.value && subjectData.value.length > 0) {
-        createChart();
+      if (chart_canvas.value && subject_data.value.length > 0) {
+        create_chart();
       }
     });
 
@@ -189,10 +193,10 @@ export default {
     });
 
     return {
-      chartCanvas,
+      chart_canvas,
       loading,
       toast,
-      subjectData,
+      subject_data,
     };
   },
 };
@@ -202,10 +206,10 @@ export default {
   <div class="chart-container">
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="subjectData.length === 0" class="chart-no-data">
+      <div v-else-if="subject_data.length === 0" class="chart-no-data">
         No subject data available
       </div>
-      <canvas v-else ref="chartCanvas" class="chart"></canvas>
+      <canvas v-else ref="chart_canvas" class="chart"></canvas>
     </div>
   </div>
 </template>

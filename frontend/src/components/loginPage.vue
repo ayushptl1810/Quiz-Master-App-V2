@@ -8,12 +8,12 @@ export default {
       email: "",
       password: "",
       loading: false,
-      showPassword: false,
+      show_password: false,
     };
   },
 
   props: {
-    switchPage: {
+    switch_page: {
       type: Function,
       required: true,
     },
@@ -77,9 +77,9 @@ export default {
       }
     },
 
-    handleSwitchPage(e) {
+    switch_page_func(e) {
       e.preventDefault();
-      this.switchPage();
+      this.switch_page();
     },
   },
 };
@@ -134,7 +134,7 @@ export default {
               <input
                 v-model="password"
                 class="form-control"
-                :type="showPassword ? 'text' : 'password'"
+                :type="show_password ? 'text' : 'password'"
                 id="password"
                 placeholder="Enter your password"
                 :disabled="loading"
@@ -159,11 +159,11 @@ export default {
               </span>
               <span
                 class="input-icon password-toggle"
-                @click.stop="showPassword = !showPassword"
+                @click.stop="show_password = !show_password"
                 style="z-index: 10"
               >
                 <svg
-                  v-if="!showPassword"
+                  v-if="!show_password"
                   width="24"
                   height="24"
                   viewBox="0 0 24 24"
@@ -238,7 +238,7 @@ export default {
               </button>
               <button
                 class="btn btn-primary mt-3"
-                @click="handleSwitchPage"
+                @click="switch_page_func"
                 :disabled="loading"
               >
                 Go to Register

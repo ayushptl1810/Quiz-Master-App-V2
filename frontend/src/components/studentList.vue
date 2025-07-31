@@ -11,29 +11,29 @@ export default {
 
   data() {
     return {
-      allStudents: [],
+      all_students: [],
       toast: useToast(),
-      showStudentSummary: false,
-      selectedStudentId: null,
-      searchQuery: "",
+      show_student_summary: false,
+      selected_student_id: null,
+      search_query: "",
     };
   },
 
   computed: {
-    filteredStudents() {
-      if (!this.searchQuery.trim()) {
-        return this.allStudents;
+    filtered_students() {
+      if (!this.search_query.trim()) {
+        return this.all_students;
       }
 
-      const query = this.searchQuery.toLowerCase().trim();
-      return this.allStudents.filter((student) =>
+      const query = this.search_query.toLowerCase().trim();
+      return this.all_students.filter((student) =>
         student.student_name.toLowerCase().includes(query)
       );
     },
   },
 
   methods: {
-    async fetchStudents() {
+    async fetch_students_func() {
       try {
         const token = localStorage.getItem("token");
         const { data } = await axios.get(
@@ -46,14 +46,14 @@ export default {
           }
         );
 
-        this.allStudents = data.student_list;
+        this.all_students = data.student_list;
         this.toast.success("Students fetched successfully");
       } catch (error) {
         this.toast.error("Error fetching students");
       }
     },
 
-    async handleDeleteStudent(student_id) {
+    async delete_student_func(student_id) {
       try {
         const token = localStorage.getItem("token");
         await axios.delete(
@@ -66,25 +66,25 @@ export default {
           }
         );
         this.toast.success("Student deleted successfully");
-        this.fetchStudents();
+        this.fetch_students_func();
       } catch (error) {
         this.toast.error("Error deleting student");
       }
     },
 
-    handleViewStudent(student_id) {
-      this.selectedStudentId = student_id;
-      this.showStudentSummary = true;
+    view_student_summary_func(student_id) {
+      this.selected_student_id = student_id;
+      this.show_student_summary = true;
     },
 
-    closeStudentSummary() {
-      this.showStudentSummary = false;
-      this.selectedStudentId = null;
+    close_student_summary_func() {
+      this.show_student_summary = false;
+      this.selected_student_id = null;
     },
   },
 
   mounted() {
-    this.fetchStudents();
+    this.fetch_students_func();
   },
 };
 </script>
@@ -96,16 +96,16 @@ export default {
       <div class="search-container">
         <input
           type="text"
-          v-model="searchQuery"
+          v-model="search_query"
           placeholder="Search students by name..."
           class="form-control search-input"
         />
-        <div v-if="searchQuery" class="search-results-info">
-          Showing {{ filteredStudents.length }} of
-          {{ allStudents.length }} students
+        <div v-if="search_query" class="search-results-info">
+          Showing {{ filtered_students.length }} of
+          {{ all_students.length }} students
         </div>
         <div v-else class="search-results-info">
-          Showing all {{ allStudents.length }} students
+          Showing all {{ all_students.length }} students
         </div>
       </div>
     </div>
@@ -121,7 +121,7 @@ export default {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="student in filteredStudents" :key="student.student_id">
+          <tr v-for="student in filtered_students" :key="student.student_id">
             <td>{{ student.student_name }}</td>
             <td>{{ student.student_email }}</td>
             <td>{{ student.student_qualification }}</td>
@@ -130,7 +130,7 @@ export default {
               <div class="action-btn-container">
                 <button
                   class="action-btn delete-btn"
-                  @click.stop="handleDeleteStudent(student.student_id)"
+                  @click.stop="delete_student_func(student.student_id)"
                   title="Delete"
                 >
                   <svg
@@ -161,7 +161,7 @@ export default {
 
                 <button
                   class="action-btn manage-btn"
-                  @click.stop="handleViewStudent(student.student_id)"
+                  @click.stop="view_student_summary_func(student.student_id)"
                 >
                   <svg
                     version="1.1"
@@ -197,11 +197,11 @@ export default {
     </div>
 
     <div
-      v-if="showStudentSummary"
+      v-if="show_student_summary"
       class="modal fade show modal-overlay"
       tabindex="-1"
       style="display: block"
-      @click="closeStudentSummary"
+      @click="close_student_summary_func"
     >
       <div class="modal-dialog modal-xl" @click.stop>
         <div class="modal-content bg-dark text-light">
@@ -210,7 +210,7 @@ export default {
             <button
               type="button"
               class="btn-close"
-              @click="closeStudentSummary"
+              @click="close_student_summary_func"
             ></button>
           </div>
           <div class="modal-body">

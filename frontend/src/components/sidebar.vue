@@ -1,20 +1,25 @@
 <script>
 import { useToast } from "vue-toastification";
 import axios from "axios";
+import { useRouter } from "vue-router";
 
 export default {
   name: "Sidebar",
   setup() {
     const toast = useToast();
-    return { toast };
+    const router = useRouter();
+    return {
+      toast,
+      router,
+    };
   },
 
   methods: {
-    handleSwitchPage(page) {
+    switch_page_func(page) {
       this.$emit("switch-page", page);
     },
 
-    async handleLogout() {
+    async logout_func() {
       try {
         await axios.post("http://127.0.0.1:5000/logout");
       } catch (error) {
@@ -23,7 +28,7 @@ export default {
 
       localStorage.removeItem("token");
       this.toast.success("Logged out successfully");
-      this.$router.push("/");
+      this.router.push("/");
     },
   },
 };
@@ -36,7 +41,7 @@ export default {
       <div class="input-icon-wrapper">
         <ul>
           <li>
-            <a href="#" @click.prevent="handleSwitchPage('dashboard')"
+            <a href="#" @click.prevent="switch_page_func('dashboard')"
               >Dashboard</a
             >
           </li>
@@ -99,7 +104,7 @@ export default {
       <div class="input-icon-wrapper">
         <ul>
           <li>
-            <a href="#" @click.prevent="handleSwitchPage('summary')">Summary</a>
+            <a href="#" @click.prevent="switch_page_func('summary')">Summary</a>
           </li>
         </ul>
 
@@ -147,7 +152,7 @@ export default {
       <div class="input-icon-wrapper">
         <ul>
           <li>
-            <a href="#" @click.prevent="handleLogout">Logout</a>
+            <a href="#" @click.prevent="logout_func">Logout</a>
           </li>
         </ul>
 

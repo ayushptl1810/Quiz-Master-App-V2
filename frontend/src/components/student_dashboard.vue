@@ -9,13 +9,13 @@ export default {
   },
 
   setup() {
-    const showFilters = ref(false);
-    const assignedQuizRef = ref(null);
-    const completedQuizRef = ref(null);
-    const searchQuery = ref("");
+    const show_filters = ref(false);
+    const assigned_quiz_ref = ref(null);
+    const completed_quiz_ref = ref(null);
+    const search_query = ref("");
 
     const filters = ref({
-      questionCount: {
+      question_count: {
         min: "",
         max: "",
       },
@@ -23,20 +23,20 @@ export default {
         min: "",
         max: "",
       },
-      dateRange: {
+      date_range: {
         start: "",
         end: "",
       },
     });
 
-    const applyFilters = () => {
-      const filterData = {
-        questionCount: {
-          min: filters.value.questionCount.min
-            ? parseInt(filters.value.questionCount.min)
+    const apply_filters = () => {
+      const filter_data_func = {
+        question_count: {
+          min: filters.value.question_count.min
+            ? parseInt(filters.value.question_count.min)
             : null,
-          max: filters.value.questionCount.max
-            ? parseInt(filters.value.questionCount.max)
+          max: filters.value.question_count.max
+            ? parseInt(filters.value.question_count.max)
             : null,
         },
 
@@ -49,69 +49,69 @@ export default {
             : null,
         },
 
-        dateRange: {
-          start: filters.value.dateRange.start || null,
-          end: filters.value.dateRange.end || null,
+        date_range: {
+          start: filters.value.date_range.start || null,
+          end: filters.value.date_range.end || null,
         },
       };
 
-      if (assignedQuizRef.value) {
-        assignedQuizRef.value.applyFilters(filterData);
+      if (assigned_quiz_ref.value) {
+        assigned_quiz_ref.value.apply_filters(filter_data_func);
       }
 
-      if (completedQuizRef.value) {
-        completedQuizRef.value.applyFilters(filterData);
+      if (completed_quiz_ref.value) {
+        completed_quiz_ref.value.apply_filters(filter_data_func);
       }
-      showFilters.value = false;
+      show_filters.value = false;
     };
 
-    const resetFilters = () => {
+    const reset_filters = () => {
       filters.value = {
-        questionCount: { min: "", max: "" },
+        question_count: { min: "", max: "" },
         duration: { min: "", max: "" },
-        dateRange: { start: "", end: "" },
+        date_range: { start: "", end: "" },
       };
 
-      if (assignedQuizRef.value) {
-        assignedQuizRef.value.resetFilters();
+      if (assigned_quiz_ref.value) {
+        assigned_quiz_ref.value.reset_filters();
       }
 
-      if (completedQuizRef.value) {
-        completedQuizRef.value.resetFilters();
-      }
-    };
-
-    const handleSearch = () => {
-      if (assignedQuizRef.value) {
-        assignedQuizRef.value.applySearch(searchQuery.value);
-      }
-
-      if (completedQuizRef.value) {
-        completedQuizRef.value.applySearch(searchQuery.value);
+      if (completed_quiz_ref.value) {
+        completed_quiz_ref.value.reset_filters();
       }
     };
 
-    const clearSearch = () => {
-      searchQuery.value = "";
-      if (assignedQuizRef.value) {
-        assignedQuizRef.value.clearSearch();
+    const search_func = () => {
+      if (assigned_quiz_ref.value) {
+        assigned_quiz_ref.value.search_filter_func(search_query.value);
       }
 
-      if (completedQuizRef.value) {
-        completedQuizRef.value.clearSearch();
+      if (completed_quiz_ref.value) {
+        completed_quiz_ref.value.search_filter_func(search_query.value);
+      }
+    };
+
+    const clear_filter_func = () => {
+      search_query.value = "";
+      if (assigned_quiz_ref.value) {
+        assigned_quiz_ref.value.clear_filter_func();
+      }
+
+      if (completed_quiz_ref.value) {
+        completed_quiz_ref.value.clear_filter_func();
       }
     };
 
     return {
-      showFilters,
+      show_filters,
       filters,
-      searchQuery,
-      applyFilters,
-      resetFilters,
-      handleSearch,
-      clearSearch,
-      assignedQuizRef,
-      completedQuizRef,
+      search_query,
+      apply_filters,
+      reset_filters,
+      search_func,
+      clear_filter_func,
+      assigned_quiz_ref,
+      completed_quiz_ref,
     };
   },
 };
@@ -123,8 +123,8 @@ export default {
     <div class="filter-container">
       <button
         class="filter-btn"
-        @click="showFilters = !showFilters"
-        :class="{ active: showFilters }"
+        @click="show_filters = !show_filters"
+        :class="{ active: show_filters }"
       >
         <svg
           width="20"
@@ -144,14 +144,14 @@ export default {
         Filters
       </button>
 
-      <div v-if="showFilters" class="filter-dropdown">
+      <div v-if="show_filters" class="filter-dropdown">
         <div class="filter-section">
           <h4>Number of Questions</h4>
           <div class="range-inputs">
             <input
               type="number"
               class="form-control"
-              v-model="filters.questionCount.min"
+              v-model="filters.question_count.min"
               placeholder="Min"
               min="0"
             />
@@ -159,7 +159,7 @@ export default {
             <input
               type="number"
               class="form-control"
-              v-model="filters.questionCount.max"
+              v-model="filters.question_count.max"
               placeholder="Max"
               min="0"
             />
@@ -193,7 +193,7 @@ export default {
             <div class="input-icon-wrapper">
               <input
                 type="date"
-                v-model="filters.dateRange.start"
+                v-model="filters.date_range.start"
                 class="form-control"
               />
               <span class="input-icon">
@@ -250,7 +250,7 @@ export default {
             <div class="input-icon-wrapper">
               <input
                 type="date"
-                v-model="filters.dateRange.end"
+                v-model="filters.date_range.end"
                 class="form-control"
               />
               <span class="input-icon">
@@ -307,8 +307,10 @@ export default {
         </div>
 
         <div class="filter-actions">
-          <button class="btn-reset" @click="resetFilters">Reset</button>
-          <button class="btn-apply" @click="applyFilters">Apply Filters</button>
+          <button class="btn-reset" @click="reset_filters">Reset</button>
+          <button class="btn-apply" @click="apply_filters">
+            Apply Filters
+          </button>
         </div>
       </div>
     </div>
@@ -316,9 +318,9 @@ export default {
       <input
         class="form-control"
         placeholder="Search by subject or chapter"
-        v-model="searchQuery"
-        @input="handleSearch"
-        @keyup.enter="handleSearch"
+        v-model="search_query"
+        @input="search_func"
+        @keyup.enter="search_func"
       />
       <span class="input-icon">
         <svg
@@ -346,8 +348,8 @@ export default {
         </svg>
       </span>
       <button
-        v-if="searchQuery"
-        @click="clearSearch"
+        v-if="search_query"
+        @click="clear_filter_func"
         class="clear-search-btn"
         title="Clear search"
       >
@@ -358,12 +360,12 @@ export default {
 
   <h1 class="h2 mt-3 mb-4 pb-2">Assigned Quizzes</h1>
   <div class="quiz-list">
-    <quizList :isCompleted="false" ref="assignedQuizRef" />
+    <quizList :is_completed="false" ref="assigned_quiz_ref" />
   </div>
 
   <h1 class="h2 mt-3 mb-4 pb-2">Completed Quizzes</h1>
   <div class="quiz-list">
-    <quizList :isCompleted="true" ref="completedQuizRef" />
+    <quizList :is_completed="true" ref="completed_quiz_ref" />
   </div>
 </template>
 
@@ -433,8 +435,8 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .input-icon {
   position: absolute;
-  top: 2rem;
-  left: 1rem;
+  top: 1.85rem;
+  left: 0.8rem;
   transform: translateY(-50%);
   pointer-events: none;
   display: flex;

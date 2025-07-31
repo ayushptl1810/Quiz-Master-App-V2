@@ -33,7 +33,7 @@ def generate_csv_report(role, user_id, start_date):
             os.makedirs(reports_dir)
         
         if role == 'admin':
-            filename = f'admin_report.csv'
+            filename = 'admin_report.csv'  
             filepath = os.path.join(reports_dir, filename)
             
             with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
@@ -50,20 +50,23 @@ def generate_csv_report(role, user_id, start_date):
                 ).all()
                 
                 for score in scores:
-                    user = User.query.get(score.user_id)
-                    quiz = Quiz.query.get(score.quiz_id)
+                    user = User.query.get(id=score.user_id)
+                    quiz = Quiz.query.get(id=score.quiz_id)
                     
                     if not user or not quiz:
                         continue
                         
-                    chapter = Chapter.query.get(quiz.chapter_id)
-                    subject = Subject.query.get(chapter.subject_id) if chapter else None
+                    chapter = Chapter.query.get(id=quiz.chapter_id)
+                    subject = Subject.query.get(id=chapter.subject_id) if chapter else None
                     
-                    if not chapter or not subject:
+                    if not subject:
                         continue
                     
                     quiz_scores = Scores.query.filter_by(quiz_id=quiz.id).all()
-                    avg_score = sum(s.total_score for s in quiz_scores) / len(quiz_scores) if quiz_scores else 0
+                    if quiz_scores:
+                        avg_score = sum(s.total_score for s in quiz_scores) / len(quiz_scores)
+                    else:
+                        avg_score = 0
                     
                     row_data = {
                         'username': user.username,
@@ -71,7 +74,7 @@ def generate_csv_report(role, user_id, start_date):
                         'subject': subject.name,
                         'chapter': chapter.name,
                         'quiz_name': quiz.name,
-                        'date_of_quiz_creation': quiz.date_of_quiz.strftime('%Y-%m-%d') if quiz.date_of_quiz else 'N/A',
+                        'date_of_quiz_creation': quiz.date_of_quiz.strftime('%Y-%m-%d'),
                         'user_score': score.total_score,
                         'avg_quiz_score': round(avg_score, 2)
                     }
@@ -88,9 +91,9 @@ def generate_csv_report(role, user_id, start_date):
                 'user_id': user_id
             }
         elif role == 'user':
-            user = User.query.get(user_id)
+            user = User.query.get(id=user_id)
             if not user:
-                raise Exception(f'User with id {user_id} not found')
+                raise Exception('User not found')
             
             filename = f'user_report_{user.username}.csv'
             filepath = os.path.join(reports_dir, filename)
@@ -133,21 +136,23 @@ def generate_csv_report(role, user_id, start_date):
                     Scores.time_stamp_of_attempt >= start_date
                 ).all()
                 
-                
                 for score in user_scores:
-                    quiz = Quiz.query.get(score.quiz_id)
+                    quiz = Quiz.query.get(id=score.quiz_id)
                     
                     if not quiz:
                         continue
                         
-                    chapter = Chapter.query.get(quiz.chapter_id)
-                    subject = Subject.query.get(chapter.subject_id) if chapter else None
+                    chapter = Chapter.query.get(id=quiz.chapter_id)
+                    subject = Subject.query.get(id=chapter.subject_id) if chapter else None
                     
-                    if not chapter or not subject:
+                    if not subject:
                         continue
                     
                     quiz_scores = Scores.query.filter_by(quiz_id=quiz.id).all()
-                    avg_score = sum(s.total_score for s in quiz_scores) / len(quiz_scores) if quiz_scores else 0
+                    if quiz_scores:
+                        avg_score = sum(s.total_score for s in quiz_scores) / len(quiz_scores)
+                    else:
+                        avg_score = 0
                     
                     user_answers = UserAnswer.query.filter_by(
                         user_id=user_id, 

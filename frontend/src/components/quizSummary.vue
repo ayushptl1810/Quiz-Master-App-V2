@@ -13,24 +13,24 @@ export default {
   },
 
   props: {
-    quizId: {
+    quiz_id: {
       type: String,
       required: true,
     },
   },
 
   setup(props) {
-    const quizData = ref([]);
+    const quiz_data = ref([]);
     const loading = ref(true);
     const toast = useToast();
 
-    const fetchQuizData = async () => {
+    const fetch_quiz_results = async () => {
       try {
         loading.value = true;
         const token = localStorage.getItem("token");
 
         const { data } = await axios.get(
-          `http://127.0.0.1:5000/quiz-summary/${props.quizId}`,
+          `http://127.0.0.1:5000/quiz-summary/${props.quiz_id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -38,7 +38,7 @@ export default {
           }
         );
 
-        quizData.value = data.quiz_summary_data;
+        quiz_data.value = data.quiz_summary_data;
       } catch (err) {
         toast.error("Failed to fetch quiz data");
       } finally {
@@ -46,20 +46,20 @@ export default {
       }
     };
 
-    const answerNumberToLetter = (num) => {
+    const convert_answer_number_to_letter = (num) => {
       if (num === 0) return "";
       return ["A", "B", "C", "D"][num - 1] || "";
     };
 
     onMounted(() => {
-      fetchQuizData();
+      fetch_quiz_results();
     });
 
     return {
-      quizData,
+      quiz_data,
       loading,
-      fetchQuizData,
-      answerNumberToLetter,
+      fetch_quiz_results,
+      convert_answer_number_to_letter,
     };
   },
 };
@@ -74,13 +74,13 @@ export default {
       </button>
     </div>
     <div v-if="loading" class="loading">Loading quiz data...</div>
-    <div v-else-if="quizData.length === 0" class="no-data">
+    <div v-else-if="quiz_data.length === 0" class="no-data">
       No quiz data available
     </div>
 
     <div v-else class="charts-container">
-      <BarChartUser :quizData="quizData" />
-      <PieChart :quizData="quizData" />
+      <BarChartUser :quiz_data="quiz_data" />
+      <PieChart :quiz_data="quiz_data" />
     </div>
 
     <div class="quiz-questions-container">
@@ -88,7 +88,7 @@ export default {
       <div class="quiz-questions-list">
         <div
           class="quiz-question"
-          v-for="question in quizData"
+          v-for="question in quiz_data"
           :key="question.id"
           :class="{
             'question-correct': question.is_correct === true,
@@ -106,7 +106,7 @@ export default {
             </p>
             <p>
               <span class="quiz-question-answer-label">Your Answer:</span>
-              {{ answerNumberToLetter(question.user_answer) }}
+              {{ convert_answer_number_to_letter(question.user_answer) }}
             </p>
           </div>
         </div>

@@ -1,7 +1,6 @@
 from app import app
-from flask import request, redirect, url_for, flash, session, jsonify, send_file
+from flask import request, session, jsonify, send_file
 from models import db, User, Subject, Chapter, Quiz, Question, Scores, Admin, UserAnswer
-from werkzeug.security import generate_password_hash, check_password_hash
 import jwt
 from functools import wraps
 from datetime import datetime, timezone, timedelta
@@ -11,8 +10,8 @@ import os
 @app.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
-    
     user = User.query.filter_by(email=data['email']).first()
+
     if user and user.check_password(data['password']):
         token = jwt.encode({'user_id': user.id, 'username': user.username}, app.config['SECRET_KEY'], algorithm='HS256')
         return jsonify({'token': token}), 200
@@ -22,8 +21,8 @@ def login():
 @app.route('/admin-login', methods=['POST'])
 def admin_login():
     data = request.get_json()
-
     admin = Admin.query.filter_by(email=data['email']).first()
+
     if admin and admin.check_password(data['password']):
         token = jwt.encode({'admin_id': admin.id}, app.config['SECRET_KEY'], algorithm='HS256')
         return jsonify({'token': token}), 200
@@ -129,11 +128,11 @@ def get_quiz_data():
     for quiz in quizzes:
         quiz_data = {
             'id': quiz.id,
-            'date_of_quiz': quiz.date_of_quiz.strftime('%Y-%m-%d') if quiz.date_of_quiz else None,
+            'date_of_quiz': quiz.date_of_quiz.strftime('%Y-%m-%d'),
             'time_duration': quiz.time_duration,
-            'chapter_name': quiz.chapter.name if quiz.chapter else None,
-            'chapter_description': quiz.chapter.description if quiz.chapter else None,
-            'subject_name': quiz.chapter.subject.name if quiz.chapter and quiz.chapter.subject else None,
+            'chapter_name': quiz.chapter.name,
+            'chapter_description': quiz.chapter.description,
+            'subject_name': quiz.chapter.subject.name,
             'question_count': len(quiz.questions) if quiz.questions else 0
         }
         quiz_list.append(quiz_data)
@@ -149,7 +148,6 @@ def completed_quizzes():
         return jsonify({'error': 'User not found'}), 404
     
     user_scores = Scores.query.filter_by(user_id=user_id).all()
-    
     completed_quizzes = []
     
     for score in user_scores:
@@ -294,6 +292,7 @@ def quiz_submit():
                     user_answer.is_correct = None
                 else:
                     user_answer.is_correct = answer['selected_answer'] == correct_number
+
             user_answer.answered_at = datetime.now(timezone.utc)
             db.session.add(user_answer)
             db.session.commit()
@@ -387,6 +386,7 @@ def fetch_details():
     result = []
     for subject in subjects:
         chapters = Chapter.query.filter_by(subject_id=subject.id).all()
+
         chapters_list = []
         for chapter in chapters:
             quiz_count = Quiz.query.filter_by(chapter_id=chapter.id).count()
@@ -395,6 +395,7 @@ def fetch_details():
                 'chapter_description': chapter.description,
                 'number_of_quiz': quiz_count
             })
+
         result.append({
             'subject_name': subject.name,
             'subject_description': subject.description,
@@ -504,7 +505,7 @@ def quiz_management(chapter_name):
             'quiz_name': quiz.name,
             'total_questions': len(quiz.questions), 
             'subject_name': chapter.subject.name,
-            'date_of_quiz': quiz.date_of_quiz.strftime('%Y-%m-%d') if quiz.date_of_quiz else None,
+            'date_of_quiz': quiz.date_of_quiz.strftime('%Y-%m-%d'),
             'time_duration': quiz.time_duration,
             'remarks': quiz.remarks
         })
@@ -544,7 +545,7 @@ def edit_quiz(quiz_name):
         return jsonify({'error': 'Quiz not found'}), 404
     
     quiz.name = data['quiz_name']
-    quiz.date_of_quiz = datetime.strptime(data['date_of_quiz'], '%Y-%m-%d').date() if data['date_of_quiz'] else None
+    quiz.date_of_quiz = datetime.strptime(data['date_of_quiz'], '%Y-%m-%d').date()
     quiz.time_duration = data['time_duration']
     quiz.remarks = data['remarks']
     db.session.commit()
@@ -561,7 +562,7 @@ def add_quiz():
         return jsonify({'error': 'Chapter not found'}), 404
     
     quiz = Quiz(name=data['quiz_name'], 
-                date_of_quiz=datetime.strptime(data['date_of_quiz'], '%Y-%m-%d').date() if data['date_of_quiz'] else None, 
+                date_of_quiz=datetime.strptime(data['date_of_quiz'], '%Y-%m-%d').date(), 
                 time_duration=data['time_duration'], 
                 remarks=data['remarks'], 
                 chapter_id=chapter.id)
@@ -651,8 +652,6 @@ def add_question():
     if not quiz:
         return jsonify({'error': 'Quiz not found'}), 404
     
-
-    
     question = Question(question_statement=data['question_statement'],
                         options=data['options'],
                         correct_answer=data['correct_answer'],
@@ -676,7 +675,7 @@ def fetch_students():
             'student_name': student.full_name,
             'student_email': student.email,
             'student_qualification': student.qualification,
-            'quizzes_taken': len(scores)
+            'quizzes_taken': len(scores) if scores else 0
         })
     return jsonify({'student_list': student_list}), 200
 
@@ -689,6 +688,7 @@ def delete_student(student_id):
     
     Scores.query.filter_by(user_id=student_id).delete()
     UserAnswer.query.filter_by(user_id=student_id).delete()
+
     db.session.delete(student)
     db.session.commit()
     return jsonify({'message': 'Student deleted successfully'}), 200
@@ -712,6 +712,7 @@ def edit_subject(subject_name):
     
     subject.name = data['subject_name']
     subject.description = data['subject_description']
+    
     db.session.commit()
     return jsonify({'message': 'Subject updated successfully'}), 200
 

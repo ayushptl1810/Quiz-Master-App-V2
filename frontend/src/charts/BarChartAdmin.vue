@@ -6,24 +6,24 @@ import { useToast } from "vue-toastification";
 export default {
   name: "BarChartAdmin",
   props: {
-    subjectData: {
+    subject_data: {
       type: Array,
       default: () => [],
     },
   },
   setup(props) {
-    const chartCanvas = ref(null);
+    const chart_canvas = ref(null);
     const chart = ref(null);
     const loading = ref(true);
     const toast = useToast();
 
-    const createChart = async () => {
-      if (!chartCanvas.value) {
+    const create_chart = async () => {
+      if (!chart_canvas.value) {
         toast.error("Canvas not ready, waiting...");
         return;
       }
 
-      if (props.subjectData.length === 0) {
+      if (props.subject_data.length === 0) {
         toast.error("No data available");
         return;
       }
@@ -32,14 +32,14 @@ export default {
         chart.value.destroy();
       }
 
-      const ctx = chartCanvas.value.getContext("2d");
+      const ctx = chart_canvas.value.getContext("2d");
 
-      const chartData = {
-        labels: props.subjectData.map((item) => item.subject_name),
+      const chart_data = {
+        labels: props.subject_data.map((item) => item.subject_name),
         datasets: [
           {
             label: "Quiz Attempts",
-            data: props.subjectData.map((item) => item.quiz_attempts),
+            data: props.subject_data.map((item) => item.quiz_attempts),
             backgroundColor: "rgba(255, 99, 132, 0.8)",
             borderColor: "rgba(255, 99, 132, 1)",
             borderWidth: 1,
@@ -50,7 +50,7 @@ export default {
       try {
         chart.value = new Chart(ctx, {
           type: "bar",
-          data: chartData,
+          data: chart_data,
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -131,21 +131,21 @@ export default {
       }
     };
 
-    const updateChart = async () => {
-      if (props.subjectData.length > 0) {
+    const update_chart = async () => {
+      if (props.subject_data.length > 0) {
         loading.value = false;
         await nextTick();
-        await createChart();
+        await create_chart();
       }
     };
 
-    watch(() => props.subjectData, updateChart, { deep: true });
+    watch(() => props.subject_data, update_chart, { deep: true });
 
     onMounted(async () => {
-      if (props.subjectData.length > 0) {
+      if (props.subject_data.length > 0) {
         loading.value = false;
         await nextTick();
-        await createChart();
+        await create_chart();
       } else {
         loading.value = false;
       }
@@ -156,7 +156,7 @@ export default {
     });
 
     return {
-      chartCanvas,
+      chart_canvas,
       loading,
       toast,
     };
@@ -168,10 +168,10 @@ export default {
   <div class="chart-container">
     <div class="chart-section">
       <div v-if="loading" class="chart-loading">Loading chart...</div>
-      <div v-else-if="subjectData.length === 0" class="chart-no-data">
+      <div v-else-if="subject_data.length === 0" class="chart-no-data">
         No quiz data available
       </div>
-      <canvas v-else ref="chartCanvas" class="bar-chart"></canvas>
+      <canvas v-else ref="chart_canvas" class="bar-chart"></canvas>
     </div>
   </div>
 </template>

@@ -13,13 +13,13 @@ export default {
       qualification: "",
       date_of_birth: "",
       loading: false,
-      showPassword: false,
-      showConfirmPassword: false,
+      show_password: false,
+      show_confirm_password: false,
     };
   },
 
   props: {
-    switchPage: {
+    switch_page: {
       type: Function,
       required: true,
     },
@@ -31,7 +31,7 @@ export default {
   },
 
   methods: {
-    validateForm() {
+    register_form() {
       if (
         !this.email ||
         !this.username ||
@@ -45,8 +45,8 @@ export default {
         return false;
       }
 
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(this.email)) {
+      const email_regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email_regex.test(this.email)) {
         this.toast.error("Please enter a valid email address");
         return false;
       }
@@ -74,7 +74,7 @@ export default {
     async register(e) {
       e.preventDefault();
 
-      if (!this.validateForm()) {
+      if (!this.register_form()) {
         return;
       }
 
@@ -94,7 +94,7 @@ export default {
           "Registration successful! Redirecting to dashboard..."
         );
 
-        this.switchPage();
+        this.switch_page();
       } catch (error) {
         if (error.response) {
           if (error.response.status === 400) {
@@ -112,9 +112,9 @@ export default {
       }
     },
 
-    handleSwitchPage(e) {
+    switch_page_func(e) {
       e.preventDefault();
-      this.switchPage();
+      this.switch_page();
     },
   },
 };
@@ -252,7 +252,7 @@ export default {
                   <input
                     v-model="password"
                     class="form-control"
-                    :type="showPassword ? 'text' : 'password'"
+                    :type="show_password ? 'text' : 'password'"
                     id="password"
                     placeholder="Enter your password"
                     required
@@ -278,11 +278,11 @@ export default {
                   </span>
                   <span
                     class="input-icon password-toggle"
-                    @click.stop="showPassword = !showPassword"
+                    @click.stop="show_password = !show_password"
                     style="z-index: 10"
                   >
                     <svg
-                      v-if="!showPassword"
+                      v-if="!show_password"
                       width="24"
                       height="24"
                       viewBox="0 0 24 24"
@@ -350,7 +350,7 @@ export default {
                   <input
                     v-model="confirm_password"
                     class="form-control"
-                    :type="showConfirmPassword ? 'text' : 'password'"
+                    :type="show_confirm_password ? 'text' : 'password'"
                     id="confirm_password"
                     placeholder="Confirm your password"
                     required
@@ -376,11 +376,11 @@ export default {
                   </span>
                   <span
                     class="input-icon password-toggle"
-                    @click.stop="showConfirmPassword = !showConfirmPassword"
+                    @click.stop="show_confirm_password = !show_confirm_password"
                     style="z-index: 10"
                   >
                     <svg
-                      v-if="!showConfirmPassword"
+                      v-if="!show_confirm_password"
                       width="24"
                       height="24"
                       viewBox="0 0 24 24"
@@ -602,7 +602,7 @@ export default {
               </button>
               <button
                 class="btn btn-primary mt-3"
-                @click="handleSwitchPage"
+                @click="switch_page_func"
                 :disabled="loading"
               >
                 Go to Login

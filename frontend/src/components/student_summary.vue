@@ -1,5 +1,5 @@
 <script>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import LineChart from "../charts/LineChart.vue";
 import RadarChartUser from "../charts/RadarChartUser.vue";
 import StackedBarChart from "../charts/StackedBarChart.vue";
@@ -14,43 +14,43 @@ export default {
   },
 
   setup() {
-    const authToken = ref(localStorage.getItem("token") || "");
-    const pastQuizData = ref([]);
+    const token = ref(localStorage.getItem("token") || "");
+    const past_quiz_data = ref([]);
 
-    const fetchPastQuizData = async () => {
+    const fetch_completed_quizzes = async () => {
       const { data } = await axios.get(
         "http://127.0.0.1:5000/completed-quizzes",
         {
           headers: {
-            Authorization: `Bearer ${authToken.value}`,
+            Authorization: `Bearer ${token.value}`,
           },
         }
       );
-      pastQuizData.value = data.completed_quizzes;
-      return pastQuizData.value;
+      past_quiz_data.value = data.completed_quizzes;
+      return past_quiz_data.value;
     };
+
+    onMounted(async () => {
+      await fetch_completed_quizzes();
+    });
 
     return {
-      authToken,
-      pastQuizData,
-      fetchPastQuizData,
+      token,
+      past_quiz_data,
+      fetch_completed_quizzes,
     };
-  },
-
-  mounted() {
-    this.fetchPastQuizData();
   },
 };
 </script>
 
 <template>
-  <LineChart :authToken="authToken" />
+  <LineChart :token="token" />
   <div class="row">
     <div class="col-md-6">
-      <RadarChartUser :authToken="authToken" />
+      <RadarChartUser :token="token" />
     </div>
     <div class="col-md-6">
-      <StackedBarChart :authToken="authToken" />
+      <StackedBarChart :token="token" />
     </div>
   </div>
 
@@ -69,7 +69,7 @@ export default {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="quiz in pastQuizData" :key="quiz.id">
+          <tr v-for="quiz in past_quiz_data" :key="quiz.id">
             <td scope="row">{{ quiz.attempt_date }}</td>
             <td>{{ quiz.subject }}</td>
             <td>{{ quiz.chapter }}</td>
