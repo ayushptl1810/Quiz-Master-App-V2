@@ -1,0 +1,7 @@
+Steps to run:
+
+cd frontend && npm run dev
+cd backend && flask run
+cd backend && redis-server
+cd backend && celery -A tasks.celery_app worker --loglevel=info
+cd backend && celery -A tasks.celery_app beat --loglevel=info

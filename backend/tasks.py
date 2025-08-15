@@ -15,7 +15,7 @@ celery_app = Celery('quiz_app', broker='redis://localhost:6379/0')
 celery_app.conf.beat_schedule = {
     'send-monthly-report': {
         'task': 'tasks.send_monthly_report',
-        'schedule': crontab(minute=0, hour=0, day_of_month=1), 
+        'schedule': crontab(minute=0, hour=0, day_of_month=1),  # Make minute="*/1" to run every minute
     },
 }
 
@@ -50,14 +50,14 @@ def generate_csv_report(role, user_id, start_date):
                 ).all()
                 
                 for score in scores:
-                    user = User.query.get(id=score.user_id)
-                    quiz = Quiz.query.get(id=score.quiz_id)
+                    user = User.query.get(score.user_id)
+                    quiz = Quiz.query.get(score.quiz_id)
                     
                     if not user or not quiz:
                         continue
                         
-                    chapter = Chapter.query.get(id=quiz.chapter_id)
-                    subject = Subject.query.get(id=chapter.subject_id) if chapter else None
+                    chapter = Chapter.query.get(quiz.chapter_id)
+                    subject = Subject.query.get(chapter.subject_id) if chapter else None
                     
                     if not subject:
                         continue
@@ -91,7 +91,7 @@ def generate_csv_report(role, user_id, start_date):
                 'user_id': user_id
             }
         elif role == 'user':
-            user = User.query.get(id=user_id)
+            user = User.query.get(user_id)
             if not user:
                 raise Exception('User not found')
             
@@ -137,13 +137,13 @@ def generate_csv_report(role, user_id, start_date):
                 ).all()
                 
                 for score in user_scores:
-                    quiz = Quiz.query.get(id=score.quiz_id)
+                    quiz = Quiz.query.get(score.quiz_id)
                     
                     if not quiz:
                         continue
                         
-                    chapter = Chapter.query.get(id=quiz.chapter_id)
-                    subject = Subject.query.get(id=chapter.subject_id) if chapter else None
+                    chapter = Chapter.query.get(quiz.chapter_id)
+                    subject = Subject.query.get(chapter.subject_id) if chapter else None
                     
                     if not subject:
                         continue
@@ -185,41 +185,44 @@ def generate_csv_report(role, user_id, start_date):
         
 @celery_app.task
 def send_monthly_report():
-    from models import Admin, User
-    from mail import send_email
-
-    today = datetime.utcnow()
-    first_of_this_month = today.replace(day=1)
-    last_month = first_of_this_month - timedelta(days=1)
-    start_date = last_month.replace(day=1).strftime('%Y-%m-%d')
+    from app import app
     
-    generate_csv_report('admin', None, start_date)
-    admin = Admin.query.first()
+    with app.app_context():
+        from models import Admin, User
+        from mail import send_email
 
-    with open('reports/admin_report.csv', 'rb') as f:
-        attachment = f.read()
+        today = datetime.utcnow()
+        first_of_this_month = today.replace(day=1)
+        last_month = first_of_this_month - timedelta(days=1)
+        start_date = last_month.replace(day=1).strftime('%Y-%m-%d')
+        
+        generate_csv_report('admin', None, start_date)
+        admin = Admin.query.first()
 
-    send_email(
-        to=admin.email,
-        subject="Monthly Report",
-        body="Please find attached the monthly report.",
-        attachments=[('admin_report.csv', attachment)]
-    )
-    
-    users = User.query.all()
-    for user in users:
-        result = generate_csv_report('user', user.id, start_date)
-        user_report_path = result['filepath']
-
-        with open(user_report_path, 'rb') as f:
+        with open('reports/admin_report.csv', 'rb') as f:
             attachment = f.read()
 
         send_email(
-            to=user.email,
+            to=admin.email,
             subject="Monthly Report",
-            body="Please find attached your monthly report.",
-            attachments=[(f'user_report_{user.username}.csv', attachment)]
+            body="Please find attached the monthly report.",
+            attachments=[('admin_report.csv', attachment)]
         )
+        
+        users = User.query.all()
+        for user in users:
+            result = generate_csv_report('user', user.id, start_date)
+            user_report_path = result['filepath']
+
+            with open(user_report_path, 'rb') as f:
+                attachment = f.read()
+
+            send_email(
+                to=user.email,
+                subject="Monthly Report",
+                body="Please find attached your monthly report.",
+                attachments=[(f'user_report_{user.username}.csv', attachment)]
+            )
         
 @celery_app.task
 def send_quiz_reminder_email(to, subject, body):
