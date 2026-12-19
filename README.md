@@ -2,7 +2,7 @@
 
 Full-stack quiz platform: students take timed quizzes and track their performance, admins manage content and see analytics. Built for the IITM Modern Application Development II course.
 
-**Live demo:** _add Vercel URL_ (backend on a free tier, first request may take ~50s to wake up)
+**Live demo:** https://quiz-master-inky.vercel.app (backend on a free tier, first request may take ~50s to wake up)
 
 | Role    | Email                  | Password      |
 | ------- | ---------------------- | ------------- |
