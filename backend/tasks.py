@@ -11,7 +11,7 @@ load_dotenv()
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-celery_app = Celery('quiz_app', broker='redis://localhost:6379/0')
+celery_app = Celery('quiz_app', broker=os.environ['REDIS_URL'])
 celery_app.conf.beat_schedule = {
     'send-monthly-report': {
         'task': 'tasks.send_monthly_report',
@@ -19,11 +19,14 @@ celery_app.conf.beat_schedule = {
     },
 }
 
-redis_client = redis.Redis(host='localhost', port=6379, db=0)
+redis_client = redis.Redis.from_url(os.environ['REDIS_URL'])
 
 @celery_app.task
 def generate_csv_report(role, user_id, start_date):
     from app import app
+
+    if isinstance(start_date, str):
+        start_date = datetime.fromisoformat(start_date)
     
     with app.app_context():
         from models import User, Subject, Chapter, Quiz, Scores, UserAnswer

@@ -132,7 +132,7 @@ export default {
         try {
           const token = localStorage.getItem("token");
           await axios.delete(
-            `http://127.0.0.1:5000/delete-question/${question.question_id}`,
+            `${import.meta.env.VITE_API_URL}/delete-question/${question.question_id}`,
             {
               headers: { Authorization: `Bearer ${token}` },
             }
@@ -150,7 +150,7 @@ export default {
         try {
           const token = localStorage.getItem("token");
           await axios.delete(
-            `http://127.0.0.1:5000/delete-quiz/${encodeURIComponent(
+            `${import.meta.env.VITE_API_URL}/delete-quiz/${encodeURIComponent(
               quiz.quiz_name
             )}`,
             {
@@ -188,7 +188,7 @@ export default {
       try {
         if (this.is_edit_question) {
           await axios.put(
-            `http://127.0.0.1:5000/update-question/${this.original_question_id}`,
+            `${import.meta.env.VITE_API_URL}/update-question/${this.original_question_id}`,
             question_data,
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -197,7 +197,7 @@ export default {
           this.toast.success("Question updated successfully");
         } else {
           await axios.post(
-            `http://127.0.0.1:5000/add-question`,
+            `${import.meta.env.VITE_API_URL}/add-question`,
             question_data,
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -217,7 +217,7 @@ export default {
       try {
         const token = localStorage.getItem("token");
         const { data } = await axios.get(
-          `http://127.0.0.1:5000/fetch_questions/${encodeURIComponent(
+          `${import.meta.env.VITE_API_URL}/fetch_questions/${encodeURIComponent(
             quizName
           )}`,
           {
@@ -238,7 +238,7 @@ export default {
       try {
         if (this.is_edit_quiz) {
           await axios.put(
-            `http://127.0.0.1:5000/edit-quiz/${encodeURIComponent(
+            `${import.meta.env.VITE_API_URL}/edit-quiz/${encodeURIComponent(
               this.original_quiz_name
             )}`,
             {
@@ -255,7 +255,7 @@ export default {
           this.toast.success("Quiz updated successfully");
         } else {
           await axios.post(
-            `http://127.0.0.1:5000/add-quiz`,
+            `${import.meta.env.VITE_API_URL}/add-quiz`,
             {
               quiz_name: this.quiz_form.quiz_name,
               date_of_quiz: this.quiz_form.date_of_quiz,
@@ -282,7 +282,7 @@ export default {
         router.push("/");
       }
       const { data } = await axios.get(
-        `http://127.0.0.1:5000/quiz-management/${encodeURIComponent(
+        `${import.meta.env.VITE_API_URL}/quiz-management/${encodeURIComponent(
           this.chapter_name
         )}`,
         {

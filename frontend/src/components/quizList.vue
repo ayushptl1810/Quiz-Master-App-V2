@@ -84,7 +84,7 @@ export default {
         const token = localStorage.getItem("token");
         if (this.is_completed) {
           const { data } = await axios.get(
-            "http://127.0.0.1:5000/completed-quizzes",
+            `${import.meta.env.VITE_API_URL}/completed-quizzes`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -104,7 +104,7 @@ export default {
             remarks: quiz.remarks,
           }));
         } else {
-          const { data } = await axios.get("http://127.0.0.1:5000/quiz-data", {
+          const { data } = await axios.get(`${import.meta.env.VITE_API_URL}/quiz-data`, {
             headers: {
               Authorization: `Bearer ${token}`,
             },

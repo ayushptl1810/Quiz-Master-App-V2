@@ -30,7 +30,7 @@ export default {
         const token = localStorage.getItem("token");
 
         const { data } = await axios.get(
-          `http://127.0.0.1:5000/quiz-summary/${props.quiz_id}`,
+          `${import.meta.env.VITE_API_URL}/quiz-summary/${props.quiz_id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

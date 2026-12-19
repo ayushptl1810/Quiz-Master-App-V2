@@ -30,7 +30,7 @@ export default {
           router.push("/");
         }
 
-        const { data } = await axios.get("http://127.0.0.1:5000/admin-chart", {
+        const { data } = await axios.get(`${import.meta.env.VITE_API_URL}/admin-chart`, {
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
@@ -47,7 +47,7 @@ export default {
 
     const logout_func = async () => {
       try {
-        await axios.post("http://127.0.0.1:5000/logout");
+        await axios.post(`${import.meta.env.VITE_API_URL}/logout`);
       } catch (error) {
         toast.error("Logout failed");
       }
@@ -60,7 +60,7 @@ export default {
     const generate_report = async () => {
       try {
         const token = localStorage.getItem("token");
-        await axios.get("http://127.0.0.1:5000/generate-admin-report", {
+        await axios.get(`${import.meta.env.VITE_API_URL}/generate-admin-report`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -78,7 +78,7 @@ export default {
         const token = localStorage.getItem("token");
         const filename = `admin_report.csv`;
         const { data } = await axios.get(
-          `http://127.0.0.1:5000/download-report/${filename}`,
+          `${import.meta.env.VITE_API_URL}/download-report/${filename}`,
           {
             headers: { Authorization: `Bearer ${token}` },
             responseType: "blob",

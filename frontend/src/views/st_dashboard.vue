@@ -24,7 +24,7 @@ export default {
     const generate_report = async () => {
       try {
         const token = localStorage.getItem("token");
-        await axios.get("http://127.0.0.1:5000/generate-user-report", {
+        await axios.get(`${import.meta.env.VITE_API_URL}/generate-user-report`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -45,7 +45,7 @@ export default {
 
         const filename = `user_report_${username}.csv`;
         const { data } = await axios.get(
-          `http://127.0.0.1:5000/download-report/${filename}`,
+          `${import.meta.env.VITE_API_URL}/download-report/${filename}`,
           {
             headers: { Authorization: `Bearer ${token}` },
             responseType: "blob",

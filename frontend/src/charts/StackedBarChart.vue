@@ -19,7 +19,7 @@ export default {
 
         const token = localStorage.getItem("token");
         const { data } = await axios.get(
-          "http://127.0.0.1:5000/subject-summary",
+          `${import.meta.env.VITE_API_URL}/subject-summary`,
           {
             headers: {
               "Content-Type": "application/json",

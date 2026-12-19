@@ -7,13 +7,16 @@ from datetime import datetime, timezone, timedelta
 import redis
 import os
 
+TOKEN_TTL = timedelta(hours=12)
+redis_client = redis.Redis.from_url(os.environ['REDIS_URL'])
+
 @app.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
     user = User.query.filter_by(email=data['email']).first()
 
     if user and user.check_password(data['password']):
-        token = jwt.encode({'user_id': user.id, 'username': user.username}, app.config['SECRET_KEY'], algorithm='HS256')
+        token = jwt.encode({'user_id': user.id, 'username': user.username, 'exp': datetime.now(timezone.utc) + TOKEN_TTL}, app.config['SECRET_KEY'], algorithm='HS256')
         return jsonify({'token': token}), 200
     else:
         return jsonify({'error': 'Invalid credentials'}), 401
@@ -24,7 +27,7 @@ def admin_login():
     admin = Admin.query.filter_by(email=data['email']).first()
 
     if admin and admin.check_password(data['password']):
-        token = jwt.encode({'admin_id': admin.id}, app.config['SECRET_KEY'], algorithm='HS256')
+        token = jwt.encode({'admin_id': admin.id, 'exp': datetime.now(timezone.utc) + TOKEN_TTL}, app.config['SECRET_KEY'], algorithm='HS256')
         return jsonify({'token': token}), 200
     else:
         return jsonify({'error': 'Invalid credentials'}), 401
@@ -82,7 +85,7 @@ def auth_required(func):
 
             elif 'admin_id' in payload:
                 request.admin_id = payload['admin_id']
-                request.user_id = payload['admin_id']
+                request.user_id = None
                 return func(*args, **kwargs)
             else:
                 return jsonify({'error': 'Invalid token format'}), 401
@@ -103,6 +106,8 @@ def admin_required(func):
         token = auth_header.split(' ')[1]
         try:
             payload = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
+            if 'admin_id' not in payload:
+                return jsonify({'error': 'Admin access required'}), 403
             request.admin_id = payload['admin_id']
             
             return func(*args, **kwargs)
@@ -251,8 +256,7 @@ def get_quiz(quiz_id):
             'id': question.id,
             'time_duration': quiz.time_duration,
             'question_statement': question.question_statement,
-            'options': question.options,
-            'correct_answer': question.correct_answer
+            'options': question.options
         }
         question_list.append(question_data)
     
@@ -266,6 +270,8 @@ def quiz_submit():
     data = request.get_json()
 
     user_id = request.user_id
+    if user_id is None:
+        return jsonify({'error': 'Students only'}), 403
     quiz_id = data['quiz_id']
     answers = data['answers']
 
@@ -571,10 +577,13 @@ def add_quiz():
     db.session.commit()
 
     users = User.query.all()
-    for user in users:
-        send_quiz_reminder_email.delay(user.email, 
-                                       'Quiz Reminder', 
-                                       f'You have a new quiz on {chapter.name}')
+    try:
+        for user in users:
+            send_quiz_reminder_email.delay(user.email, 
+                                           'Quiz Reminder', 
+                                           f'You have a new quiz on {chapter.name}')
+    except Exception:
+        app.logger.exception('Could not queue quiz reminder emails')
     return jsonify({'message': 'Quiz added successfully'}), 200
 
 @app.route('/fetch_questions/<string:quiz_name>', methods=['GET'])
@@ -772,8 +781,14 @@ def generate_user_report():
 @app.route('/download-report/<filename>', methods=['GET'])
 @auth_required
 def download_report(filename):    
-    redis_client = redis.Redis(host='localhost', port=6379, db=0)
-    
+    if request.user_id is None:
+        allowed = filename == 'admin_report.csv'
+    else:
+        user = User.query.get(request.user_id)
+        allowed = bool(user) and filename == f'user_report_{user.username}.csv'
+    if not allowed:
+        return jsonify({'error': 'Forbidden'}), 403
+
     filepath = redis_client.get(f'report_file:{filename}')
     if not filepath:
         return jsonify({'error': 'Report not found or expired'}), 404

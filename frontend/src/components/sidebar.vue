@@ -21,7 +21,7 @@ export default {
 
     async logout_func() {
       try {
-        await axios.post("http://127.0.0.1:5000/logout");
+        await axios.post(`${import.meta.env.VITE_API_URL}/logout`);
       } catch (error) {
         this.toast.error("Logout failed");
       }

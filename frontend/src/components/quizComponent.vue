@@ -42,7 +42,7 @@ export default {
       this.loading = true;
       try {
         const { data } = await axios.get(
-          `http://127.0.0.1:5000/quiz/${quiz_id}`,
+          `${import.meta.env.VITE_API_URL}/quiz/${quiz_id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -103,7 +103,7 @@ export default {
 
         try {
           await axios.post(
-            "http://127.0.0.1:5000/quiz-submit",
+            `${import.meta.env.VITE_API_URL}/quiz-submit`,
             {
               quiz_id: quiz_id,
               answers,

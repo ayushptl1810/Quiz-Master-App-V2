@@ -36,7 +36,7 @@ export default {
       this.loading = true;
       try {
         const { data } = await axios.post(
-          "http://127.0.0.1:5000/login",
+          `${import.meta.env.VITE_API_URL}/login`,
           {
             email: this.email,
             password: this.password,
@@ -54,7 +54,7 @@ export default {
       } catch (error) {
         try {
           const { data } = await axios.post(
-            "http://127.0.0.1:5000/admin-login",
+            `${import.meta.env.VITE_API_URL}/admin-login`,
             {
               email: this.email,
               password: this.password,

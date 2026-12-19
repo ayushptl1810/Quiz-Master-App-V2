@@ -19,7 +19,7 @@ export default {
 
     const fetch_completed_quizzes = async () => {
       const { data } = await axios.get(
-        "http://127.0.0.1:5000/completed-quizzes",
+        `${import.meta.env.VITE_API_URL}/completed-quizzes`,
         {
           headers: {
             Authorization: `Bearer ${token.value}`,

@@ -106,7 +106,7 @@ export default {
         try {
           const token = localStorage.getItem("token");
           await axios.delete(
-            `http://127.0.0.1:5000/delete-subject/${subject_id}`,
+            `${import.meta.env.VITE_API_URL}/delete-subject/${subject_id}`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -130,7 +130,7 @@ export default {
       try {
         const token = localStorage.getItem("token");
         const { data } = await axios.get(
-          "http://127.0.0.1:5000/fetch-details",
+          `${import.meta.env.VITE_API_URL}/fetch-details`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -153,7 +153,7 @@ export default {
 
         try {
           const { data } = await axios.put(
-            `http://127.0.0.1:5000/edit-subject/${encodeURIComponent(
+            `${import.meta.env.VITE_API_URL}/edit-subject/${encodeURIComponent(
               this.original_subject_name
             )}`,
             this.subject_form,
@@ -174,7 +174,7 @@ export default {
 
         try {
           await axios.post(
-            `http://127.0.0.1:5000/add-subject`,
+            `${import.meta.env.VITE_API_URL}/add-subject`,
             this.subject_form,
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -200,7 +200,7 @@ export default {
 
         try {
           const { data } = await axios.put(
-            `http://127.0.0.1:5000/edit-chapter/${encodeURIComponent(
+            `${import.meta.env.VITE_API_URL}/edit-chapter/${encodeURIComponent(
               this.original_chapter_name
             )}`,
             this.chapter_form,
@@ -221,7 +221,7 @@ export default {
 
         try {
           await axios.post(
-            `http://127.0.0.1:5000/add-chapter`,
+            `${import.meta.env.VITE_API_URL}/add-chapter`,
             this.chapter_form,
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -246,7 +246,7 @@ export default {
         try {
           const token = localStorage.getItem("token");
           await axios.delete(
-            `http://127.0.0.1:5000/delete-chapter/${chapter_id}`,
+            `${import.meta.env.VITE_API_URL}/delete-chapter/${chapter_id}`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,

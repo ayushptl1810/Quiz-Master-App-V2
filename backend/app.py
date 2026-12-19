@@ -7,7 +7,7 @@ import config
 
 init_mail(app)
 
-CORS(app, resources={r"/*": {"origins": "http://localhost:5173"}})
+CORS(app, resources={r"/*": {"origins": "*"}})
 
 import models
 import routes

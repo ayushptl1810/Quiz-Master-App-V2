@@ -37,7 +37,7 @@ export default {
       try {
         const token = localStorage.getItem("token");
         const { data } = await axios.get(
-          "http://127.0.0.1:5000/fetch-students",
+          `${import.meta.env.VITE_API_URL}/fetch-students`,
           {
             headers: {
               "Content-Type": "application/json",
@@ -57,7 +57,7 @@ export default {
       try {
         const token = localStorage.getItem("token");
         await axios.delete(
-          `http://127.0.0.1:5000/delete-student/${student_id}`,
+          `${import.meta.env.VITE_API_URL}/delete-student/${student_id}`,
           {
             headers: {
               "Content-Type": "application/json",

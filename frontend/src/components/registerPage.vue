@@ -80,7 +80,7 @@ export default {
 
       this.loading = true;
       try {
-        await axios.post("http://127.0.0.1:5000/register", {
+        await axios.post(`${import.meta.env.VITE_API_URL}/register`, {
           email: this.email,
           username: this.username,
           password: this.password,
